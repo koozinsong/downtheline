@@ -100,6 +100,15 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;color:var(--ink);
 .assign-label.f{background:var(--fbg);color:var(--female);} .assign-label.m{background:var(--mbg);color:var(--male);}
 .assign-row input{flex:1;min-width:0;border:1px solid rgba(16,24,32,.12);border-radius:8px;padding:.38rem .6rem;font-family:inherit;font-size:.8rem;outline:none;background:#fff;}
 .assign-row input:focus{border-color:var(--g3);}
+.pool-tag{flex:0 0 1.6rem;font-size:.68rem;font-weight:700;text-align:center;padding:.2rem 0;border-radius:6px;}
+.pool-tag.f{background:var(--fbg);color:var(--female);} .pool-tag.m{background:var(--mbg);color:var(--male);}
+.drawres{margin-top:.7rem;}
+.drawres-row{display:flex;align-items:center;gap:.6rem;padding:.32rem .2rem;border-top:1px dashed rgba(16,24,32,.08);opacity:0;transform:translateY(4px);transition:opacity .25s,transform .25s;}
+.drawres-row.show{opacity:1;transform:none;}
+.drawres-name{font-size:.84rem;font-weight:700;color:var(--ink);}
+.drawres-name.rolling{color:var(--sm2);font-weight:500;}
+.drawres-row.settled .drawres-name{animation:pop .3s;}
+@keyframes pop{0%{transform:scale(.8);}60%{transform:scale(1.12);}100%{transform:scale(1);}}
 
 /* 라운드 */
 .round{margin-bottom:1rem;}
@@ -199,8 +208,9 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;color:var(--ink);
         <div class="setup-item"><label>팀당 남자</label><select id="cfgM"></select></div>
         <div class="setup-item"><label>코트</label><select id="cfgC"></select></div>
         <div class="setup-item"><label>라운드</label><select id="cfgR"></select></div>
+        <div class="setup-item"><label>여복 수</label><select id="cfgWD"></select></div>
       </div>
-      <div class="setup-note">기본은 팀당 여4·남3, 코트 3면, 7라운드(라운드당 25분). 현장 인원이 다르면 여기서 조정한 뒤 대진을 생성하세요.</div>
+      <div class="setup-note">기본은 팀당 여4·남3, 코트 3면, 7라운드(라운드당 25분), 여복 자동(혼복 2 : 여복 1 → 여복 6경기). 현장 인원이 다르거나 여복 수를 바꾸고 싶으면 여기서 조정한 뒤 대진을 생성하세요.</div>
     </div>
     <div class="stepnav">
       <button class="btn btn-next" onclick="makeSchedule()">대진 생성 →</button>
@@ -218,6 +228,11 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;color:var(--ink);
       <div class="rules-title">개인별 경기 수</div>
       <div id="pstatsPreview"></div>
     </div>
+    <div class="card pstats">
+      <div class="rules-title">상대 매트릭스 — 행: 다운더 · 열: 아차 (맞대결 횟수)</div>
+      <div id="oppMatrix" style="overflow-x:auto;"></div>
+      <p>· = 안 만남, 숫자 = 맞대결 횟수 (<b style="color:var(--gd);">주황</b> = 4회 이상 쏠림)</p>
+    </div>
     <div class="stepnav">
       <button class="btn btn-prev" onclick="gotoStep(1)">← 인원 수정</button>
       <button class="btn btn-ghost" onclick="makeSchedule(true)">↻ 다시 생성</button>
@@ -229,15 +244,20 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;color:var(--ink);
   <div class="step-panel" id="panel3">
     <div class="card assign">
       <div class="assign-body">
-        <div class="rules-title" style="margin-bottom:.7rem;">3단계 · 번호 추첨 — 뽑은 번호에 이름 입력</div>
+        <div class="rules-title" style="margin-bottom:.3rem;">3단계 · 번호 추첨</div>
+        <div style="font-size:.74rem;color:var(--sm);line-height:1.6;margin-bottom:.9rem;">팀 명단을 입력하고 추첨을 누르면 번호(여1·남1…)가 <b>무작위로</b> 배정됩니다. 누가 어느 번호에 들어갈지는 추첨 전까지 알 수 없습니다.</div>
         <div class="assign-grid">
           <div>
             <div class="assign-col-title" style="color:var(--teamA);">다운더</div>
-            <div id="colA"></div>
+            <div id="poolA"></div>
+            <button class="btn btn-ghost" style="width:100%;margin-top:.3rem;" onclick="drawTeam('A')">🎲 다운더 추첨</button>
+            <div class="drawres" id="resA"></div>
           </div>
           <div>
             <div class="assign-col-title" style="color:var(--teamB);">아차</div>
-            <div id="colB"></div>
+            <div id="poolB"></div>
+            <button class="btn btn-ghost" style="width:100%;margin-top:.3rem;" onclick="drawTeam('B')">🎲 아차 추첨</button>
+            <div class="drawres" id="resB"></div>
           </div>
         </div>
       </div>
@@ -307,36 +327,30 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;color:var(--ink);
 // 상대 페어 중복 0, 혼복12·여복6·남복3 (혼복:여복=2:1)
 // a = 다운더 페어, b = 아차 페어
 // ─────────────────────────────────────────────
-const DEFAULT_ROUNDS = [
-  { no:1, time:'11:00', rest:['남1'], matches:[
-    { fmt:'mixed',  a:['남2','여2'], b:['남3','여2'] },
-    { fmt:'mixed',  a:['남3','여3'], b:['남2','여4'] },
-    { fmt:'womens', a:['여1','여4'], b:['여1','여3'] } ]},
-  { no:2, time:'11:25', rest:['여1'], matches:[
-    { fmt:'mens',   a:['남1','남2'], b:['남1','남2'] },
-    { fmt:'mixed',  a:['남3','여2'], b:['남3','여3'] },
-    { fmt:'womens', a:['여3','여4'], b:['여2','여4'] } ]},
-  { no:3, time:'11:50', rest:['남2'], matches:[
-    { fmt:'mixed',  a:['남1','여1'], b:['남3','여4'] },
-    { fmt:'mixed',  a:['남3','여4'], b:['남1','여1'] },
-    { fmt:'womens', a:['여2','여3'], b:['여2','여3'] } ]},
-  { no:4, time:'12:15', rest:['여2'], matches:[
-    { fmt:'mens',   a:['남1','남3'], b:['남1','남3'] },
-    { fmt:'mixed',  a:['남2','여4'], b:['남2','여1'] },
-    { fmt:'womens', a:['여1','여3'], b:['여3','여4'] } ]},
-  { no:5, time:'12:40', rest:['남3'], matches:[
-    { fmt:'mixed',  a:['남1','여3'], b:['남2','여3'] },
-    { fmt:'mixed',  a:['남2','여1'], b:['남1','여4'] },
-    { fmt:'womens', a:['여2','여4'], b:['여1','여2'] } ]},
-  { no:6, time:'13:05', rest:['여3'], matches:[
-    { fmt:'mens',   a:['남2','남3'], b:['남2','남3'] },
-    { fmt:'mixed',  a:['남1','여4'], b:['남1','여2'] },
-    { fmt:'womens', a:['여1','여2'], b:['여1','여4'] } ]},
-  { no:7, time:'13:30', rest:['여4'], matches:[
-    { fmt:'mixed',  a:['남1','여2'], b:['남1','여3'] },
-    { fmt:'mixed',  a:['남2','여3'], b:['남3','여1'] },
-    { fmt:'mixed',  a:['남3','여1'], b:['남2','여2'] } ]},
+// 팀별 페어 구성 (각 팀 안에서: 전원 6경기·휴식 1회, 모든 2인 조합과 정확히 1번 파트너)
+// 두 팀의 남복/여복 조합을 서로 어긋나게 설계해 같은 번호끼리의 반복 맞대결을 줄임.
+// 실제 맞대결 배정은 pairUp()이 개인 간 재대결을 분산시키며 결정.
+const DEFAULT_REST = [['남1'],['여1'],['남2'],['여2'],['남3'],['여3'],['여4']];
+const A_PAIRS = [
+  [ {fmt:'mixed',p:['남2','여2']}, {fmt:'mixed',p:['남3','여3']}, {fmt:'womens',p:['여1','여4']} ],
+  [ {fmt:'mens',p:['남1','남2']},  {fmt:'mixed',p:['남3','여2']}, {fmt:'womens',p:['여3','여4']} ],
+  [ {fmt:'mixed',p:['남1','여1']}, {fmt:'mixed',p:['남3','여4']}, {fmt:'womens',p:['여2','여3']} ],
+  [ {fmt:'mens',p:['남1','남3']},  {fmt:'mixed',p:['남2','여4']}, {fmt:'womens',p:['여1','여3']} ],
+  [ {fmt:'mixed',p:['남1','여3']}, {fmt:'mixed',p:['남2','여1']}, {fmt:'womens',p:['여2','여4']} ],
+  [ {fmt:'mens',p:['남2','남3']},  {fmt:'mixed',p:['남1','여4']}, {fmt:'womens',p:['여1','여2']} ],
+  [ {fmt:'mixed',p:['남1','여2']}, {fmt:'mixed',p:['남2','여3']}, {fmt:'mixed',p:['남3','여1']} ],
 ];
+const B_PAIRS = [
+  [ {fmt:'mixed',p:['남2','여4']}, {fmt:'mixed',p:['남3','여3']}, {fmt:'womens',p:['여1','여2']} ],
+  [ {fmt:'mens',p:['남1','남3']},  {fmt:'mixed',p:['남2','여3']}, {fmt:'womens',p:['여2','여4']} ],
+  [ {fmt:'mixed',p:['남1','여2']}, {fmt:'mixed',p:['남3','여4']}, {fmt:'womens',p:['여1','여3']} ],
+  [ {fmt:'mens',p:['남2','남3']},  {fmt:'mixed',p:['남1','여1']}, {fmt:'womens',p:['여3','여4']} ],
+  [ {fmt:'mixed',p:['남1','여4']}, {fmt:'mixed',p:['남2','여1']}, {fmt:'womens',p:['여2','여3']} ],
+  [ {fmt:'mens',p:['남1','남2']},  {fmt:'mixed',p:['남3','여2']}, {fmt:'womens',p:['여1','여4']} ],
+  [ {fmt:'mixed',p:['남1','여3']}, {fmt:'mixed',p:['남2','여2']}, {fmt:'mixed',p:['남3','여1']} ],
+];
+let _defRounds = null;  // pairUp이 아래에서 정의되므로 지연 계산
+function defaultRounds() { return _defRounds || (_defRounds = pairUpBest(A_PAIRS, B_PAIRS, DEFAULT_REST, 25)); }
 const DEFAULT_CFG = { W:4, M:3, C:3, R:7 };
 const TEAM_A = '다운더', TEAM_B = '아차';
 const STEPS = ['인원 확정','대진 생성','번호 추첨','경기 기록','경기 결과'];
@@ -377,7 +391,7 @@ const pad2 = n => String(n).padStart(2,'0');
 
 let names  = load(LS + '_names', {});
 let scores = load(LS + '_scores', {});
-let state  = load(LS + '_sched', null) || { cfg: {...DEFAULT_CFG}, rounds: DEFAULT_ROUNDS, isDefault: true };
+let state  = load(LS + '_sched', null) || { cfg: {...DEFAULT_CFG}, rounds: defaultRounds(), isDefault: true };
 let step   = load(LS + '_step', 1);
 
 // ─────────────────────────────────────────────
@@ -410,10 +424,13 @@ function buildRestPlan(W, M, R, restPerRound) {
   return plan;
 }
 
-// 라운드별 포맷 결정: 혼복 최대 기조 + 전체 혼복:여복 ≈ 2:1
-function planFormats(restPlan, W, M) {
+// 라운드별 포맷 결정
+// targetWD < 0: 자동 — 혼복 최대 기조 + 전체 혼복:여복 ≈ 2:1
+// targetWD >= 0: 여복 총 개수를 지정값에 맞춤 (나머지는 혼복 우선)
+function planFormats(restPlan, W, M, targetWD = -1) {
   let totX = 0, totW = 0;
-  return restPlan.map(rest => {
+  const R = restPlan.length;
+  return restPlan.map((rest, ri) => {
     const wRest = rest.filter(s => s[0] === '여').length;
     const mRest = rest.length - wRest;
     const Wp = W - wRest, Mp = M - mRest;
@@ -421,8 +438,15 @@ function planFormats(restPlan, W, M) {
     let best = null, bestCost = Infinity;
     for (let x = parity; x <= maxX; x += 2) {
       const w = (Wp - x) / 2, m = (Mp - x) / 2;
-      const ratioPen = Math.abs((totX + x) - 2 * (totW + w));
-      const cost = ratioPen * 2 - x * 3;
+      let cost;
+      if (targetWD >= 0) {
+        const need = targetWD - totW;               // 남은 여복 수요
+        const ideal = need / (R - ri);              // 이번 라운드 적정 여복
+        cost = (w < ideal ? (ideal - w) * 25 : (w - ideal) * 10) - x; // 목표 추종(부족 벌점 강화)
+        if (w > need) cost += (w - need) * 100;     // 목표 초과 금지
+      } else {
+        cost = Math.abs((totX + x) - 2 * (totW + w)) * 2 - x * 3;
+      }
       if (cost < bestCost) { bestCost = cost; best = { x, w, m }; }
     }
     if (!best) best = { x:0, w:Math.floor(Wp/2), m:Math.floor(Mp/2) };
@@ -487,47 +511,71 @@ function permutations(arr) {
   arr.forEach((v, i) => permutations(arr.slice(0, i).concat(arr.slice(i + 1))).forEach(p => out.push([v, ...p])));
   return out;
 }
-function pairUp(roundsA, roundsB, restPlan, roundMin) {
-  const met = new Set();
-  const out = [];
+// A/B 페어 맞대결 배정 — 빔 서치로 개인 간 맞대결을 최대한 고르게 분산 (결정적:
+// 모든 기기에서 같은 결과). 기본 설정에서는 경우의 수가 작아 사실상 전수 탐색.
+function pairUpBest(roundsA, roundsB, restPlan, roundMin, beamWidth = 64) {
+  let beam = [{ meets: {}, met: [], score: 0, out: [] }];
   for (let r = 0; r < roundsA.length; r++) {
-    const matches = [];
-    ['mixed', 'womens', 'mens'].forEach(fmt => {
-      const la = roundsA[r].filter(m => m.fmt === fmt);
-      const lb = roundsB[r].filter(m => m.fmt === fmt);
-      if (!la.length) return;
-      const perms = permutations(lb.map((_, i) => i));
-      let bestPerm = perms[0], bestCost = Infinity;
-      for (const perm of perms) {
-        let c = 0;
-        la.forEach((ma, i) => {
-          const mb = lb[perm[i]];
-          if (met.has(ma.p.join(',') + '|' + mb.p.join(','))) c += 10;
-          ma.p.forEach(s => { if (mb.p.includes(s)) c += 1; });
+    const groups = ['mixed', 'womens', 'mens'].map(fmt => ({
+      fmt,
+      la: roundsA[r].filter(m => m.fmt === fmt),
+      lb: roundsB[r].filter(m => m.fmt === fmt),
+    })).filter(g => g.la.length);
+    // 라운드 내 포맷별 순열의 모든 조합
+    let combos = [[]];
+    groups.forEach(g => {
+      const perms = permutations(g.lb.map((_, i) => i));
+      combos = combos.flatMap(c => perms.map(p => [...c, p]));
+    });
+    const next = [];
+    for (const st of beam) {
+      for (const combo of combos) {
+        let add = 0;
+        const picks = [];
+        groups.forEach((g, gi) => {
+          const perm = combo[gi];
+          g.la.forEach((ma, i) => {
+            const mb = g.lb[perm[i]];
+            const pk = ma.p.join(',') + '|' + mb.p.join(',');
+            if (st.met.includes(pk)) add += 1000;              // 페어 재대결 금지급 벌점
+            ma.p.forEach(x => { if (mb.p.includes(x)) add += 0.3; }); // 같은 번호 맞대결(추첨 후 무의미)
+            ma.p.forEach(pa => mb.p.forEach(pb => {
+              const v = st.meets[pa + '>' + pb] || 0;
+              add += (v + 1) ** 3 - v ** 3;                    // 맞대결 쏠림 벌점 (세제곱 증가분)
+            }));
+            picks.push([pk, ma, mb, g.fmt]);
+          });
         });
-        if (c < bestCost) { bestCost = c; bestPerm = perm; }
+        next.push({ st, add, picks });
       }
-      la.forEach((ma, i) => {
-        const mb = lb[bestPerm[i]];
-        met.add(ma.p.join(',') + '|' + mb.p.join(','));
+    }
+    next.sort((a, b) => (a.st.score + a.add) - (b.st.score + b.add));
+    const t = 11 * 60 + r * roundMin;
+    beam = next.slice(0, beamWidth).map(({ st, add, picks }) => {
+      const meets = { ...st.meets };
+      const met = [...st.met];
+      const matches = [];
+      picks.forEach(([pk, ma, mb, fmt]) => {
+        met.push(pk);
+        ma.p.forEach(pa => mb.p.forEach(pb => { const k = pa + '>' + pb; meets[k] = (meets[k] || 0) + 1; }));
         matches.push({ fmt, a: ma.p, b: mb.p });
       });
+      return { meets, met, score: st.score + add,
+        out: [...st.out, { no: r + 1, time: pad2(Math.floor(t / 60)) + ':' + pad2(t % 60), rest: restPlan[r], matches }] };
     });
-    const t = 11 * 60 + r * roundMin;
-    out.push({ no: r + 1, time: pad2(Math.floor(t / 60)) + ':' + pad2(t % 60), rest: restPlan[r], matches });
   }
-  return out;
+  return beam[0].out;
 }
 
-function generateSchedule(W, M, C, R) {
+function generateSchedule(W, M, C, R, wd = -1) {
   const N = W + M;
   const perRound = Math.min(C, Math.floor(N / 2));
   const restPerRound = N - perRound * 2;
   const restPlan = buildRestPlan(W, M, R, restPerRound);
-  const fmtPlan = planFormats(restPlan, W, M);
+  const fmtPlan = planFormats(restPlan, W, M, wd);
   const a = genTeamPairs(restPlan, fmtPlan, W, M, 600);
   const b = genTeamPairs(restPlan, fmtPlan, W, M, 600);
-  return pairUp(a, b, restPlan, Math.floor(180 / R));
+  return pairUpBest(a, b, restPlan, Math.floor(180 / R));
 }
 
 // ─────────────────────────────────────────────
@@ -558,13 +606,16 @@ async function makeSchedule(regen) {
   const M = +document.getElementById('cfgM').value;
   const C = +document.getElementById('cfgC').value;
   const R = +document.getElementById('cfgR').value;
+  const wd = +document.getElementById('cfgWD').value;   // -1 = 자동
   if (W + M < 4 || (W < 2 && M < 2)) { uiAlert('복식 경기를 짤 수 없는 인원입니다. (최소 4명, 한쪽 성별 2명 이상)'); return; }
   if (hasScores() && !(await uiConfirm('대진을 새로 만들면 입력된 점수가 초기화됩니다. 계속할까요?'))) return;
   scores = {}; save(LS + '_scores', scores);
-  const isDefault = W === DEFAULT_CFG.W && M === DEFAULT_CFG.M && C === DEFAULT_CFG.C && R === DEFAULT_CFG.R;
+  // 기본 설정 + 여복 자동(또는 6)이면 검증된 고정 대진 사용
+  const isDefault = W === DEFAULT_CFG.W && M === DEFAULT_CFG.M && C === DEFAULT_CFG.C && R === DEFAULT_CFG.R
+    && (wd === -1 || wd === 6);
   state = {
-    cfg: { W, M, C, R },
-    rounds: (isDefault && !regen) ? DEFAULT_ROUNDS : (isDefault && regen) ? DEFAULT_ROUNDS : generateSchedule(W, M, C, R),
+    cfg: { W, M, C, R, wd },
+    rounds: isDefault ? defaultRounds() : generateSchedule(W, M, C, R, wd),
     isDefault,
   };
   save(LS + '_sched', state);
@@ -594,8 +645,12 @@ function fillSelect(id, from, to, cur, suffix) {
 }
 function renderConfig() {
   const { W, M, C, R } = state.cfg;
+  const wd = state.cfg.wd ?? -1;
   fillSelect('cfgW', 0, 8, W, '명'); fillSelect('cfgM', 0, 8, M, '명');
   fillSelect('cfgC', 1, 4, C, '면'); fillSelect('cfgR', 4, 10, R, '');
+  const wdEl = document.getElementById('cfgWD');
+  wdEl.innerHTML = `<option value="-1" ${wd===-1?'selected':''}>자동</option>`;
+  for (let v = 0; v <= 12; v++) wdEl.innerHTML += `<option value="${v}" ${v===wd?'selected':''}>${v}경기</option>`;
   const roundMin = Math.floor(180 / R);
   document.getElementById('infoTime').textContent = `라운드당 ${roundMin}분 · ${R}라운드`;
   const perRound = state.rounds[0] ? state.rounds[0].matches.length : C;
@@ -662,21 +717,81 @@ function roundsHTML(withScores, withNames) {
   }).join('');
 }
 
-function renderAssign() {
-  const slots = slotList(state.cfg.W, state.cfg.M);
-  [['A', TEAM_A], ['B', TEAM_B]].forEach(([team]) => {
-    document.getElementById('col' + team).innerHTML = slots.map(s =>
-      `<div class="assign-row">
-        <span class="assign-label ${s[0]==='여'?'f':'m'}">${s}</span>
-        <input type="text" placeholder="이름" value="${esc(names[team+'_'+s] || '')}"
-          oninput="setName('${team}','${s}',this.value)">
-      </div>`).join('');
+// ── 번호 추첨: 명단 입력 → 무작위 배정 (슬롯머신식 공개) ──
+let pools = load(LS + '_pools', { A: { f: [], m: [] }, B: { f: [], m: [] } });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function renderPools() {
+  const { W, M } = state.cfg;
+  ['A', 'B'].forEach(team => {
+    const rows = [];
+    for (let i = 0; i < W; i++) rows.push(`<div class="assign-row">
+      <span class="pool-tag f">여</span>
+      <input type="text" placeholder="이름" value="${esc((pools[team].f || [])[i] || '')}" oninput="setPool('${team}','f',${i},this.value)">
+    </div>`);
+    for (let i = 0; i < M; i++) rows.push(`<div class="assign-row">
+      <span class="pool-tag m">남</span>
+      <input type="text" placeholder="이름" value="${esc((pools[team].m || [])[i] || '')}" oninput="setPool('${team}','m',${i},this.value)">
+    </div>`);
+    document.getElementById('pool' + team).innerHTML = rows.join('');
+    renderDrawResult(team, false);
   });
 }
-function setName(team, slot, v) {
-  names[team + '_' + slot] = v;
-  save(LS + '_names', names);
-  document.getElementById('roundsNamed').innerHTML = roundsHTML(false, true);
+function setPool(team, g, i, v) {
+  if (!pools[team]) pools[team] = { f: [], m: [] };
+  pools[team][g][i] = v;
+  save(LS + '_pools', pools);
+}
+function teamAssigned(team) {
+  return slotList(state.cfg.W, state.cfg.M).some(s => (names[team + '_' + s] || '').trim());
+}
+// 배정 결과 표시 (animate=false면 기존 배정을 그대로 보여줌)
+function renderDrawResult(team, _animate) {
+  const el = document.getElementById('res' + team);
+  if (!teamAssigned(team)) { el.innerHTML = ''; return; }
+  const slots = slotList(state.cfg.W, state.cfg.M);
+  el.innerHTML = slots.map(s => `<div class="drawres-row show settled">
+    <span class="assign-label ${s[0]==='여'?'f':'m'}">${s}</span>
+    <span class="drawres-name">${esc(disp(team, s))}</span>
+  </div>`).join('');
+}
+let _drawing = false;
+async function drawTeam(team) {
+  if (_drawing) return;
+  const { W, M } = state.cfg;
+  const f = Array.from({ length: W }, (_, i) => ((pools[team].f || [])[i] || '').trim());
+  const m = Array.from({ length: M }, (_, i) => ((pools[team].m || [])[i] || '').trim());
+  if (f.some(x => !x) || m.some(x => !x)) { uiAlert('명단을 모두 입력해주세요. (여 ' + W + '명 · 남 ' + M + '명)'); return; }
+  if (teamAssigned(team) && !(await uiConfirm('이미 추첨된 배정이 있습니다.\n다시 추첨하면 번호가 새로 바뀝니다. 계속할까요?'))) return;
+  if (hasScores() && !(await uiConfirm('점수가 기록된 상태입니다.\n번호가 바뀌면 이미 기록된 경기와 어긋날 수 있습니다. 그래도 다시 추첨할까요?'))) return;
+  _drawing = true;
+  try {
+    const slots = slotList(W, M);
+    const fin = {};
+    shuffled(f).forEach((n, i) => fin['여' + (i + 1)] = n);
+    shuffled(m).forEach((n, i) => fin['남' + (i + 1)] = n);
+    // 공개 연출: 한 칸씩 돌아가다 멈춤
+    const el = document.getElementById('res' + team);
+    el.innerHTML = slots.map(s => `<div class="drawres-row" id="dr_${team}_${s}">
+      <span class="assign-label ${s[0]==='여'?'f':'m'}">${s}</span>
+      <span class="drawres-name rolling" id="drn_${team}_${s}">?</span>
+    </div>`).join('');
+    const candidates = s => s[0] === '여' ? f : m;
+    for (const s of slots) {
+      const row = document.getElementById(`dr_${team}_${s}`);
+      const nameEl = document.getElementById(`drn_${team}_${s}`);
+      row.classList.add('show');
+      const pool = candidates(s);
+      for (let k = 0; k < 9; k++) { nameEl.textContent = pool[Math.floor(Math.random() * pool.length)]; await sleep(60); }
+      nameEl.textContent = fin[s];
+      nameEl.classList.remove('rolling');
+      row.classList.add('settled');
+      names[team + '_' + s] = fin[s];
+      await sleep(140);
+    }
+    save(LS + '_names', names);
+    document.getElementById('roundsNamed').innerHTML = roundsHTML(false, true);
+  } finally { _drawing = false; }
 }
 
 function setScore(key, idx, v) {
@@ -769,6 +884,28 @@ function pstatsHTML(withRecord) {
   return `<table><tr><th>선수</th><th>팀</th><th>성적</th><th>득실</th><th>승점</th></tr>${all.map(([t,s]) => row(t,s)).join('')}</table>`;
 }
 
+// 상대 매트릭스: 다운더(행) × 아차(열) 맞대결 횟수
+function oppMatrixHTML() {
+  const slots = slotList(state.cfg.W, state.cfg.M);
+  const cnt = {};
+  state.rounds.forEach(r => r.matches.forEach(m =>
+    m.a.forEach(pa => m.b.forEach(pb => {
+      const k = pa + '|' + pb;
+      cnt[k] = (cnt[k] || 0) + 1;
+    }))));
+  const head = `<tr><th></th>${slots.map(s =>
+    `<th style="text-align:center;"><span class="chip ${s[0]==='여'?'f':'m'} tB" style="font-size:.62rem;padding:.1rem .35rem;">${s}</span></th>`).join('')}</tr>`;
+  const rows = slots.map(pa => {
+    const cells = slots.map(pb => {
+      const c = cnt[pa + '|' + pb] || 0;
+      const style = c >= 4 ? 'color:var(--gd);font-weight:800;' : c === 0 ? 'color:rgba(16,24,32,.15);' : 'font-weight:600;';
+      return `<td style="text-align:center;${style}">${c || '·'}</td>`;
+    }).join('');
+    return `<tr><td><span class="chip ${pa[0]==='여'?'f':'m'} tA" style="font-size:.62rem;padding:.1rem .35rem;">${pa}</span></td>${cells}</tr>`;
+  }).join('');
+  return `<table style="min-width:${(slots.length + 1) * 3}rem;">${head}${rows}</table>`;
+}
+
 function renderWinner() {
   const { a, b, pa, pb, entered } = teamTotals();
   const el = document.getElementById('winnerCard');
@@ -797,9 +934,10 @@ function renderAll() {
     renderRules();
     document.getElementById('roundsPreview').innerHTML = roundsHTML(false, false);
     document.getElementById('pstatsPreview').innerHTML = pstatsHTML(false);
+    document.getElementById('oppMatrix').innerHTML = oppMatrixHTML();
   }
   if (step === 3) {
-    renderAssign();
+    renderPools();
     document.getElementById('roundsNamed').innerHTML = roundsHTML(false, true);
   }
   if (step === 4) {
