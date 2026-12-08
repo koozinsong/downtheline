@@ -245,26 +245,28 @@ button.editctl:disabled,select.editctl:disabled{opacity:.45;cursor:not-allowed;}
     <div class="stepnav">
       <button class="btn btn-prev" onclick="gotoStep(1)">← 인원 수정</button>
       <button class="btn btn-ghost editctl" onclick="makeSchedule(true)">↻ 다시 생성</button>
-      <button class="btn btn-next" onclick="gotoStep(3)">번호 선택으로 →</button>
+      <button class="btn btn-next" onclick="gotoStep(3)">번호 추첨으로 →</button>
     </div>
   </div>
 
-  <!-- 3단계: 번호 선택 -->
+  <!-- 3단계: 번호 추첨 -->
   <div class="step-panel" id="panel3">
     <div class="card assign">
       <div class="assign-body">
-        <div class="rules-title" style="margin-bottom:.3rem;">3단계 · 번호 선택</div>
-        <div style="font-size:.74rem;color:var(--sm);line-height:1.6;margin-bottom:.9rem;">번호마다 들어갈 사람을 직접 선택합니다. 명단에 없는 사람은 '직접 입력…'을 고르세요. 남은 번호는 🎲 버튼으로 한 번에 랜덤 배정할 수 있습니다.</div>
+        <div class="rules-title" style="margin-bottom:.3rem;">3단계 · 번호 추첨</div>
+        <div style="font-size:.74rem;color:var(--sm);line-height:1.6;margin-bottom:.9rem;">참가자를 명단에서 선택하세요 (여A·여B…는 입력 칸일 뿐, 명단에 없으면 '직접 입력…'). 추첨을 누르면 A·B·C…가 대진 번호 1·2·3…에 <b>무작위로</b> 배정됩니다. 누가 몇 번이 될지는 추첨 전까지 알 수 없습니다.</div>
         <div class="assign-grid">
           <div>
             <div class="assign-col-title" style="color:var(--teamA);">다운더</div>
             <div id="poolA"></div>
-            <button class="btn btn-ghost editctl" style="width:100%;margin-top:.3rem;" onclick="fillRemaining('A')">🎲 남은 번호 랜덤 배정</button>
+            <button class="btn btn-ghost editctl" style="width:100%;margin-top:.3rem;" onclick="drawTeam('A')">🎲 다운더 번호 추첨</button>
+            <div class="drawres" id="resA"></div>
           </div>
           <div>
             <div class="assign-col-title" style="color:var(--teamB);">아차</div>
             <div id="poolB"></div>
-            <button class="btn btn-ghost editctl" style="width:100%;margin-top:.3rem;" onclick="fillRemaining('B')">🎲 남은 번호 랜덤 배정</button>
+            <button class="btn btn-ghost editctl" style="width:100%;margin-top:.3rem;" onclick="drawTeam('B')">🎲 아차 번호 추첨</button>
+            <div class="drawres" id="resB"></div>
           </div>
         </div>
       </div>
@@ -366,7 +368,7 @@ const DEFAULT_ROUNDS = [
 function defaultRounds() { return DEFAULT_ROUNDS; }
 const DEFAULT_CFG = { W:4, M:3, C:3, R:7 };
 const TEAM_A = '다운더', TEAM_B = '아차';
-const STEPS = ['인원 확정','대진 생성','번호 선택','경기 기록','경기 결과'];
+const STEPS = ['인원 확정','대진 생성','번호 추첨','경기 기록','경기 결과'];
 const FMT_LABEL = { mixed:'혼복', womens:'여복', mens:'남복' };
 const LS = 'dtl_teammatch_20261213';
 
@@ -716,7 +718,7 @@ async function gotoStep(n) {
       const ok = await uiConfirm(`${what} 이미 입력되어 있습니다.\n이전 단계로 돌아가 대진을 다시 만들면 점수는 초기화됩니다.\n돌아갈까요?`);
       if (!ok) return;
     } else if (n === 3 && hasScores()) {
-      const ok = await uiConfirm('점수가 기록되어 있습니다.\n번호 선택 단계로 돌아갈까요? (기록은 유지됩니다)');
+      const ok = await uiConfirm('점수가 기록되어 있습니다.\n번호 추첨 단계로 돌아갈까요? (기록은 유지됩니다)');
       if (!ok) return;
     }
   }
@@ -859,11 +861,12 @@ function roundsHTML(withScores, withNames) {
   }).join('');
 }
 
-// ── 번호 선택: 번호마다 들어갈 사람을 직접 고름 (기본 명단 + 직접 입력) ──
+// ── 번호 추첨: 참가자를 명단에서 선택(순서 무관) → 추첨으로 번호 무작위 배정 ──
 const PRESET = {
   A: { f: ['지선', '다운', '서영', '여게스트'], m: ['배근', '상용', '종민'] },
   B: { f: ['아름', '고은', '희연', '미정'],    m: ['범택', '영균', '원진'] },
 };
+let pools = load(LS + '_pools', { A: { f: [], m: [] }, B: { f: [], m: [] } });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function teamAssigned(team) {
@@ -872,31 +875,34 @@ function teamAssigned(team) {
 function renderAssign() {
   const { W, M } = state.cfg;
   ['A', 'B'].forEach(team => {
-    const slots = slotList(W, M);
-    const used = {};                       // 이름 → 이미 배정된 번호
-    slots.forEach(s => { const n = (names[team + '_' + s] || '').trim(); if (n) used[n] = s; });
-    document.getElementById('pool' + team).innerHTML = slots.map(s => {
-      const cur = (names[team + '_' + s] || '').trim();
-      const base = s[0] === '여' ? PRESET[team].f : PRESET[team].m;
+    const P = pools[team] || { f: [], m: [] };
+    const row = (g, i) => {
+      const cur = ((P[g] || [])[i] || '').trim();
+      const roster = g === 'f' ? PRESET[team].f : PRESET[team].m;
+      const taken = new Set((P[g] || []).map((v, j) => j !== i ? (v || '').trim() : '').filter(Boolean));
       const listed = new Set();
       const opts = ['<option value="">— 선택 —</option>'];
-      base.forEach(n => {
-        if (used[n] && used[n] !== s) return;          // 다른 번호가 가져간 이름은 숨김
+      roster.forEach(n => {            // 명단 전원 항상 표시 (다른 칸에 있으면 고르는 순간 이쪽으로 이동)
         listed.add(n);
-        opts.push(`<option value="${esc(n)}" ${n === cur ? 'selected' : ''}>${esc(n)}</option>`);
+        opts.push(`<option value="${esc(n)}" ${n === cur ? 'selected' : ''}>${esc(n)}${taken.has(n) ? ' ✓' : ''}</option>`);
       });
       if (cur && !listed.has(cur)) opts.push(`<option value="${esc(cur)}" selected>${esc(cur)}</option>`);
       opts.push('<option value="__etc__">직접 입력…</option>');
       return `<div class="assign-row">
-        <span class="pool-tag ${s[0] === '여' ? 'f' : 'm'}">${s}</span>
-        <select onchange="pickSlot('${team}','${s}',this.value)" ${locked ? 'disabled' : ''}>${opts.join('')}</select>
+        <span class="pool-tag ${g === 'f' ? 'f' : 'm'}">${(g === 'f' ? '여' : '남') + String.fromCharCode(65 + i)}</span>
+        <select onchange="pickPool('${team}','${g}',${i},this.value)" ${locked ? 'disabled' : ''}>${opts.join('')}</select>
       </div>`;
-    }).join('');
+    };
+    const rows = [];
+    for (let i = 0; i < W; i++) rows.push(row('f', i));
+    for (let i = 0; i < M; i++) rows.push(row('m', i));
+    document.getElementById('pool' + team).innerHTML = rows.join('');
+    renderDrawResult(team);
   });
   const named = document.getElementById('roundsNamed');
   if (named) named.innerHTML = roundsHTML(false, true);
 }
-async function pickSlot(team, slot, v) {
+async function pickPool(team, g, i, v) {
   if (locked) return;
   if (v === '__etc__') {
     const nm = ((await uiPrompt('이름을 직접 입력하세요.', '이름', 'text')) || '').trim();
@@ -904,34 +910,67 @@ async function pickSlot(team, slot, v) {
     v = nm;
   }
   v = (v || '').trim();
+  if (!pools[team]) pools[team] = { f: [], m: [] };
+  if (!pools[team][g]) pools[team][g] = [];
   if (v) {
-    // 같은 이름이 다른 번호에 있으면 옮겨 줌
-    slotList(state.cfg.W, state.cfg.M).forEach(s => {
-      if (s !== slot && (names[team + '_' + s] || '').trim() === v) delete names[team + '_' + s];
-    });
-    names[team + '_' + slot] = v;
-  } else {
-    delete names[team + '_' + slot];
+    // 같은 이름이 다른 칸에 있으면 그 칸을 비우고 이쪽으로 이동
+    ['f', 'm'].forEach(gg => (pools[team][gg] || []).forEach((x, j) => {
+      if (!(gg === g && j === i) && (x || '').trim() === v) pools[team][gg][j] = '';
+    }));
   }
-  save(LS + '_names', names);
+  pools[team][g][i] = v;
+  save(LS + '_pools', pools);
   renderAssign();
 }
-async function fillRemaining(team) {
+// 배정 결과 표시 (이미 추첨된 내용 그대로)
+function renderDrawResult(team) {
+  const el = document.getElementById('res' + team);
+  if (!el) return;
+  if (!teamAssigned(team)) { el.innerHTML = ''; return; }
+  const slots = slotList(state.cfg.W, state.cfg.M);
+  el.innerHTML = slots.map(s => `<div class="drawres-row show settled">
+    <span class="assign-label ${s[0] === '여' ? 'f' : 'm'}">${s}</span>
+    <span class="drawres-name">${esc(disp(team, s))}</span>
+  </div>`).join('');
+}
+let _drawing = false;
+async function drawTeam(team) {
   if (locked) { uiAlert('대진 편집은 관리자만 할 수 있습니다. 상단의 🔒 버튼에서 비밀번호를 입력하세요.'); return; }
+  if (_drawing) return;
   const { W, M } = state.cfg;
-  const empty = slotList(W, M).filter(s => !(names[team + '_' + s] || '').trim());
-  if (!empty.length) { uiAlert('빈 번호가 없습니다.'); return; }
-  const used = new Set(slotList(W, M).map(s => (names[team + '_' + s] || '').trim()).filter(Boolean));
-  const remF = shuffled(PRESET[team].f.filter(n => !used.has(n)));
-  const remM = shuffled(PRESET[team].m.filter(n => !used.has(n)));
-  let filled = 0;
-  for (const s of empty) {
-    const pool = s[0] === '여' ? remF : remM;
-    if (pool.length) { names[team + '_' + s] = pool.shift(); filled++; }
-  }
-  save(LS + '_names', names);
-  renderAssign();
-  uiAlert(filled ? `남은 번호 ${filled}개를 랜덤으로 배정했습니다.` : '배정할 수 있는 남은 명단이 없습니다. 직접 입력을 이용하세요.');
+  const f = Array.from({ length: W }, (_, i) => ((pools[team].f || [])[i] || '').trim());
+  const m = Array.from({ length: M }, (_, i) => ((pools[team].m || [])[i] || '').trim());
+  if (f.some(x => !x) || m.some(x => !x)) { uiAlert('참가자를 모두 선택해주세요. (여 ' + W + '명 · 남 ' + M + '명)'); return; }
+  if (teamAssigned(team) && !(await uiConfirm('이미 추첨된 배정이 있습니다.\n다시 추첨하면 번호가 새로 바뀝니다. 계속할까요?'))) return;
+  if (hasScores() && !(await uiConfirm('점수가 기록된 상태입니다.\n번호가 바뀌면 이미 기록된 경기와 어긋날 수 있습니다. 그래도 다시 추첨할까요?'))) return;
+  _drawing = true;
+  try {
+    const slots = slotList(W, M);
+    const fin = {};
+    shuffled(f).forEach((n, i) => fin['여' + (i + 1)] = n);
+    shuffled(m).forEach((n, i) => fin['남' + (i + 1)] = n);
+    // 공개 연출: 한 칸씩 돌아가다 멈춤
+    const el = document.getElementById('res' + team);
+    el.innerHTML = slots.map(s => `<div class="drawres-row" id="dr_${team}_${s}">
+      <span class="assign-label ${s[0] === '여' ? 'f' : 'm'}">${s}</span>
+      <span class="drawres-name rolling" id="drn_${team}_${s}">?</span>
+    </div>`).join('');
+    const candidates = s => s[0] === '여' ? f : m;
+    for (const s of slots) {
+      const row = document.getElementById(`dr_${team}_${s}`);
+      const nameEl = document.getElementById(`drn_${team}_${s}`);
+      row.classList.add('show');
+      const pool = candidates(s);
+      for (let k = 0; k < 9; k++) { nameEl.textContent = pool[Math.floor(Math.random() * pool.length)]; await sleep(60); }
+      nameEl.textContent = fin[s];
+      nameEl.classList.remove('rolling');
+      row.classList.add('settled');
+      names[team + '_' + s] = fin[s];
+      await sleep(140);
+    }
+    save(LS + '_names', names);
+    document.getElementById('roundsNamed').innerHTML = roundsHTML(false, true);
+  } finally { _drawing = false; }
 }
 
 function setScore(key, idx, v) {
@@ -1143,7 +1182,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) sync
 // 대진 확정: 모두에게 공유하고 편집을 잠근 뒤 경기 기록 단계로 (점수 입력은 누구나 가능)
 async function confirmBracket() {
   if (!locked) {
-    if (!hasNames() && !(await uiConfirm('아직 번호 선택(이름 배정)이 되지 않았습니다.\n이름 없이 번호만으로 확정할까요?'))) return;
+    if (!hasNames() && !(await uiConfirm('아직 번호 추첨(이름 배정)이 되지 않았습니다.\n이름 없이 번호만으로 확정할까요?'))) return;
     const ok = await uiConfirm('대진을 확정할까요?\n확정하면 모든 접속자에게 이 대진이 보이고, 편집은 다시 잠깁니다.');
     if (!ok) return;
     try {
