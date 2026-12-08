@@ -256,12 +256,14 @@ button.editctl:disabled,select.editctl:disabled{opacity:.45;cursor:not-allowed;}
         <div class="assign-grid">
           <div>
             <div class="assign-col-title" style="color:var(--teamA);">다운더</div>
+            <button class="btn btn-ghost editctl" style="width:100%;margin-bottom:.45rem;font-size:.66rem;padding:.4rem;" onclick="loadPreset('A')">📋 기본 명단 넣기 (지선·다운·서영·여게스트 / 배근·상용·종민)</button>
             <div id="poolA"></div>
             <button class="btn btn-ghost editctl" style="width:100%;margin-top:.3rem;" onclick="drawTeam('A')">🎲 다운더 추첨</button>
             <div class="drawres" id="resA"></div>
           </div>
           <div>
             <div class="assign-col-title" style="color:var(--teamB);">아차</div>
+            <button class="btn btn-ghost editctl" style="width:100%;margin-bottom:.45rem;font-size:.66rem;padding:.4rem;" onclick="loadPreset('B')">📋 기본 명단 넣기 (아름·고은·희연·미정 / 범택·영균·원진)</button>
             <div id="poolB"></div>
             <button class="btn btn-ghost editctl" style="width:100%;margin-top:.3rem;" onclick="drawTeam('B')">🎲 아차 추첨</button>
             <div class="drawres" id="resB"></div>
@@ -837,6 +839,19 @@ function roundsHTML(withScores, withNames) {
 }
 
 // ── 번호 추첨: 명단 입력 → 무작위 배정 (슬롯머신식 공개) ──
+// 기본 명단 (현장에서 바뀌면 입력칸에서 수정)
+const PRESET = {
+  A: { f: ['지선', '다운', '서영', '여게스트'], m: ['배근', '상용', '종민'] },
+  B: { f: ['아름', '고은', '희연', '미정'],    m: ['범택', '영균', '원진'] },
+};
+async function loadPreset(team) {
+  if (locked) { uiAlert('대진 편집은 관리자만 할 수 있습니다. 상단의 🔒 버튼에서 비밀번호를 입력하세요.'); return; }
+  const has = (pools[team] && (pools[team].f || []).concat(pools[team].m || []).some(v => (v || '').trim()));
+  if (has && !(await uiConfirm('이미 입력된 이름이 있습니다. 기본 명단으로 덮어쓸까요?'))) return;
+  pools[team] = { f: [...PRESET[team].f], m: [...PRESET[team].m] };
+  save(LS + '_pools', pools);
+  renderPools();
+}
 let pools = load(LS + '_pools', { A: { f: [], m: [] }, B: { f: [], m: [] } });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
