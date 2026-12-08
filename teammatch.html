@@ -737,12 +737,6 @@ async function makeSchedule(regen) {
   let md = +document.getElementById('cfgMD').value;     // -1 = 자동
   let wd2 = wd;
   if (W + M < 4 || (W < 2 && M < 2)) { uiAlert('복식 경기를 짤 수 없는 인원입니다. (최소 4명, 한쪽 성별 2명 이상)'); return; }
-  // 남복 1경기 이상 보장: 여복만 지정했는데 남복이 0이 되는 값이면 최소 여복으로 올림
-  const _b = fmtBounds(W, M, C, R);
-  if (wd2 >= 0 && md < 0 && Number.isInteger(_b.diff) && wd2 - _b.diff < 1 && _b.diff + 1 <= _b.maxW) {
-    wd2 = _b.diff + 1;
-    uiAlert(`남복이 최소 1경기 나오도록 여복을 ${wd2}경기로 조정했습니다.`);
-  }
   if (hasScores() && !(await uiConfirm('대진을 새로 만들면 입력된 점수가 초기화됩니다. 계속할까요?'))) return;
   scores = {}; save(LS + '_scores', scores);
   // 기본 설정 + 여복 자동(또는 6)이면 검증된 고정 대진 사용
@@ -810,15 +804,15 @@ function refreshFmtOptions(selWd, selMd) {
   const { diff, maxW, maxM } = fmtBounds(W, M, C, R);
   let wOpts = '', mOpts = '';
   if (Number.isInteger(diff)) {
-    for (let v = Math.max(0, diff + 1); v <= Math.min(12, maxW); v++) {
-      const mv = v - diff;
-      if (mv < 1 || mv > maxM) continue;
-      wOpts += `<option value="${v}" ${v === wd ? 'selected' : ''}>${v}경기 (남복 ${mv})</option>`;
+    for (let v = 0; v <= Math.min(12, Math.max(maxW, 0)); v++) {
+      const mv = v - diff;                       // 이 여복 수일 때 따라오는 남복 수
+      const bad = mv < 0 || mv > maxM || v > maxW;
+      wOpts += `<option value="${v}" ${v === wd ? 'selected' : ''} ${bad ? 'disabled' : ''}>${v}경기 ${bad ? '(인원상 불가)' : `(남복 ${mv})`}</option>`;
     }
-    for (let m = 1; m <= Math.min(12, maxM); m++) {
+    for (let m = 0; m <= Math.min(12, Math.max(maxM, 0)); m++) {
       const v = m + diff;
-      if (v < 0 || v > maxW) continue;
-      mOpts += `<option value="${m}" ${m === md ? 'selected' : ''}>${m}경기 (여복 ${v})</option>`;
+      const bad = v < 0 || v > maxW || m > maxM;
+      mOpts += `<option value="${m}" ${m === md ? 'selected' : ''} ${bad ? 'disabled' : ''}>${m}경기 ${bad ? '(인원상 불가)' : `(여복 ${v})`}</option>`;
     }
   } else {
     for (let v = 0; v <= 12; v++) wOpts += `<option value="${v}" ${v === wd ? 'selected' : ''}>${v}경기</option>`;
