@@ -398,6 +398,12 @@ const pad2 = n => String(n).padStart(2,'0');
 let names  = load(LS + '_names', {});
 let scores = load(LS + '_scores', {});
 let state  = load(LS + '_sched', null) || { cfg: {...DEFAULT_CFG}, rounds: defaultRounds(), isDefault: true };
+// 기본 구성인데 저장된 대진이 구버전이면 최신 기본 대진으로 자동 갱신 (점수는 시작 전이므로 초기화)
+if (state.isDefault && JSON.stringify(state.rounds) !== JSON.stringify(DEFAULT_ROUNDS)) {
+  state.rounds = DEFAULT_ROUNDS;
+  save(LS + '_sched', state);
+  scores = {}; save(LS + '_scores', scores);
+}
 let step   = load(LS + '_step', 1);
 
 // ─────────────────────────────────────────────
