@@ -212,10 +212,10 @@ button.editctl:disabled,select.editctl:disabled{opacity:.45;cursor:not-allowed;}
     <div class="card setup">
       <div class="setup-title">1단계 · 인원 확정</div>
       <div class="setup-row">
-        <div class="setup-item"><label>팀당 여자</label><select id="cfgW" class="editctl"></select></div>
-        <div class="setup-item"><label>팀당 남자</label><select id="cfgM" class="editctl"></select></div>
-        <div class="setup-item"><label>코트</label><select id="cfgC" class="editctl"></select></div>
-        <div class="setup-item"><label>라운드</label><select id="cfgR" class="editctl"></select></div>
+        <div class="setup-item"><label>팀당 여자</label><select id="cfgW" class="editctl" onchange="refreshFmtOptions()"></select></div>
+        <div class="setup-item"><label>팀당 남자</label><select id="cfgM" class="editctl" onchange="refreshFmtOptions()"></select></div>
+        <div class="setup-item"><label>코트</label><select id="cfgC" class="editctl" onchange="refreshFmtOptions()"></select></div>
+        <div class="setup-item"><label>라운드</label><select id="cfgR" class="editctl" onchange="refreshFmtOptions()"></select></div>
         <div class="setup-item"><label>여복 수</label><select id="cfgWD" class="editctl"></select></div>
         <div class="setup-item"><label>남복 수</label><select id="cfgMD" class="editctl"></select></div>
       </div>
@@ -734,24 +734,31 @@ async function makeSchedule(regen) {
   const C = +document.getElementById('cfgC').value;
   const R = +document.getElementById('cfgR').value;
   const wd = +document.getElementById('cfgWD').value;   // -1 = 자동
-  const md = +document.getElementById('cfgMD').value;   // -1 = 자동
+  let md = +document.getElementById('cfgMD').value;     // -1 = 자동
+  let wd2 = wd;
   if (W + M < 4 || (W < 2 && M < 2)) { uiAlert('복식 경기를 짤 수 없는 인원입니다. (최소 4명, 한쪽 성별 2명 이상)'); return; }
+  // 남복 1경기 이상 보장: 여복만 지정했는데 남복이 0이 되는 값이면 최소 여복으로 올림
+  const _b = fmtBounds(W, M, C, R);
+  if (wd2 >= 0 && md < 0 && Number.isInteger(_b.diff) && wd2 - _b.diff < 1 && _b.diff + 1 <= _b.maxW) {
+    wd2 = _b.diff + 1;
+    uiAlert(`남복이 최소 1경기 나오도록 여복을 ${wd2}경기로 조정했습니다.`);
+  }
   if (hasScores() && !(await uiConfirm('대진을 새로 만들면 입력된 점수가 초기화됩니다. 계속할까요?'))) return;
   scores = {}; save(LS + '_scores', scores);
   // 기본 설정 + 여복 자동(또는 6)이면 검증된 고정 대진 사용
   const isDefault = W === DEFAULT_CFG.W && M === DEFAULT_CFG.M && C === DEFAULT_CFG.C && R === DEFAULT_CFG.R
-    && (wd === -1 || wd === 6) && (md === -1 || md === 3);
+    && (wd2 === -1 || wd2 === 6) && (md === -1 || md === 3);
   state = {
-    cfg: { W, M, C, R, wd, md },
-    rounds: isDefault ? defaultRounds() : generateSchedule(W, M, C, R, wd, md),
+    cfg: { W, M, C, R, wd: wd2, md },
+    rounds: isDefault ? defaultRounds() : generateSchedule(W, M, C, R, wd2, md),
     isDefault,
     ver: SCHED_VER,
   };
   save(LS + '_sched', state);
-  if (!isDefault && (wd >= 0 || md >= 0)) {
+  if (!isDefault && (wd2 >= 0 || md >= 0)) {
     const got = { womens: 0, mens: 0 };
     state.rounds.forEach(r => r.matches.forEach(m => { if (m.fmt !== 'mixed') got[m.fmt]++; }));
-    if ((wd >= 0 && got.womens !== wd) || (md >= 0 && got.mens !== md)) {
+    if ((wd2 >= 0 && got.womens !== wd2) || (md >= 0 && got.mens !== md)) {
       uiAlert(`인원·코트 구조상 요청한 수를 정확히 맞출 수 없어\n여복 ${got.womens} · 남복 ${got.mens}경기로 생성했습니다.`);
     }
   }
@@ -779,18 +786,54 @@ function fillSelect(id, from, to, cur, suffix) {
   el.innerHTML = '';
   for (let v = from; v <= to; v++) el.innerHTML += `<option value="${v}" ${v===cur?'selected':''}>${v}${suffix||''}</option>`;
 }
+// 현재 인원·코트·라운드 구조에서의 여복−남복 고정 차이와 상한 계산
+// (매 라운드 출전 인원이 정해져 있어 여복 수를 고르면 남복 수가 따라 정해짐)
+function fmtBounds(W, M, C, R) {
+  const N = W + M;
+  const perRound = Math.min(C, Math.floor(N / 2));
+  const restPerRound = Math.max(0, N - perRound * 2);
+  const restPlan = buildRestPlan(W, M, R, restPerRound);
+  let sumWp = 0, sumMp = 0;
+  restPlan.forEach(rest => {
+    const wRest = rest.filter(x => x[0] === '여').length;
+    sumWp += W - wRest; sumMp += M - (rest.length - wRest);
+  });
+  return { diff: (sumWp - sumMp) / 2, maxW: Math.floor(sumWp / 2), maxM: Math.floor(sumMp / 2) };
+}
+// 여복·남복 선택지를 현재 설정에 맞게 재구성 — 남복 1경기 이상이 보장되는 조합만 제공
+function refreshFmtOptions(selWd, selMd) {
+  const W = +document.getElementById('cfgW').value, M = +document.getElementById('cfgM').value;
+  const C = +document.getElementById('cfgC').value, R = +document.getElementById('cfgR').value;
+  const wdEl = document.getElementById('cfgWD'), mdEl = document.getElementById('cfgMD');
+  const wd = selWd !== undefined ? selWd : +wdEl.value || -1;
+  const md = selMd !== undefined ? selMd : +mdEl.value || -1;
+  const { diff, maxW, maxM } = fmtBounds(W, M, C, R);
+  let wOpts = '', mOpts = '';
+  if (Number.isInteger(diff)) {
+    for (let v = Math.max(0, diff + 1); v <= Math.min(12, maxW); v++) {
+      const mv = v - diff;
+      if (mv < 1 || mv > maxM) continue;
+      wOpts += `<option value="${v}" ${v === wd ? 'selected' : ''}>${v}경기 (남복 ${mv})</option>`;
+    }
+    for (let m = 1; m <= Math.min(12, maxM); m++) {
+      const v = m + diff;
+      if (v < 0 || v > maxW) continue;
+      mOpts += `<option value="${m}" ${m === md ? 'selected' : ''}>${m}경기 (여복 ${v})</option>`;
+    }
+  } else {
+    for (let v = 0; v <= 12; v++) wOpts += `<option value="${v}" ${v === wd ? 'selected' : ''}>${v}경기</option>`;
+    for (let m = 0; m <= 12; m++) mOpts += `<option value="${m}" ${m === md ? 'selected' : ''}>${m}경기</option>`;
+  }
+  wdEl.innerHTML = `<option value="-1" ${wd === -1 ? 'selected' : ''}>자동</option>` + wOpts;
+  mdEl.innerHTML = `<option value="-1" ${md === -1 ? 'selected' : ''}>자동</option>` + mOpts;
+  if (+wdEl.value !== wd) wdEl.value = '-1';   // 바뀐 구조에서 불가능해진 선택은 자동으로
+  if (+mdEl.value !== md) mdEl.value = '-1';
+}
 function renderConfig() {
   const { W, M, C, R } = state.cfg;
-  const wd = state.cfg.wd ?? -1;
   fillSelect('cfgW', 0, 8, W, '명'); fillSelect('cfgM', 0, 8, M, '명');
   fillSelect('cfgC', 1, 4, C, '면'); fillSelect('cfgR', 4, 10, R, '');
-  const wdEl = document.getElementById('cfgWD');
-  wdEl.innerHTML = `<option value="-1" ${wd===-1?'selected':''}>자동</option>`;
-  for (let v = 0; v <= 12; v++) wdEl.innerHTML += `<option value="${v}" ${v===wd?'selected':''}>${v}경기</option>`;
-  const md = state.cfg.md ?? -1;
-  const mdEl = document.getElementById('cfgMD');
-  mdEl.innerHTML = `<option value="-1" ${md===-1?'selected':''}>자동</option>`;
-  for (let v = 0; v <= 12; v++) mdEl.innerHTML += `<option value="${v}" ${v===md?'selected':''}>${v}경기</option>`;
+  refreshFmtOptions(state.cfg.wd ?? -1, state.cfg.md ?? -1);
   const roundMin = Math.floor(180 / R);
   document.getElementById('infoTime').textContent = `라운드당 ${roundMin}분 · ${R}라운드`;
   const perRound = state.rounds[0] ? state.rounds[0].matches.length : C;
