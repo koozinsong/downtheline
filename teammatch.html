@@ -835,7 +835,11 @@ function roundsHTML(withScores, withNames) {
         <div class="m-team">${m.b.map(s => mkChip('B', s)).join('')}</div>
       </div>`;
     }).join('');
-    const restTxt = r.rest && r.rest.length ? `휴식 · 양팀 ${r.rest.join(', ')}` : '전원 출전';
+    const restNamed = withNames && r.rest && r.rest.some(s => (names['A_' + s] || '').trim() || (names['B_' + s] || '').trim());
+    const restTxt = !(r.rest && r.rest.length) ? '전원 출전'
+      : restNamed
+        ? '휴식 · ' + r.rest.map(s => `${s} (${esc((names['A_' + s] || '').trim() || '?')}·${esc((names['B_' + s] || '').trim() || '?')})`).join(', ')
+        : `휴식 · 양팀 ${r.rest.join(', ')}`;
     const teamHead = `<div class="m-row ${withScores ? '' : 'noscore'} team-head">
       <div></div><span class="fmt-badge" style="visibility:hidden;"></span>
       <div class="th a">${TEAM_A}</div>
@@ -1095,11 +1099,72 @@ async function toggleLock() {
   save(LS + '_lock', locked);
   renderAll();
 }
-// 대진 확정: 편집을 잠그고 경기 기록 단계로 (점수 입력은 누구나 가능)
+// ── 확정 대진 공유 (Airtable via Worker) — 관리자가 확정하면 모든 접속자에게 보임 ──
+const AT = 'https://dlt-api.koozin.workers.dev/v0';
+const AT_H = { 'Content-Type': 'application/json' };
+const SYNC_NAME = '[팀대항전] 다운더-아차 2026-12-13';
+async function syncFind() {
+  let offset = null;
+  do {
+    const r = await fetch(`${AT}/Schedules${offset ? '?offset=' + offset : ''}`, { headers: AT_H });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error.message || 'fetch failed');
+    const hit = (d.records || []).find(rec => (rec.fields || {}).name === SYNC_NAME);
+    if (hit) return { id: hit.id, json: (hit.fields || {}).schedule_json || '' };
+    offset = d.offset;
+  } while (offset);
+  return null;
+}
+async function publishBracket() {
+  const payload = { kind: 'teammatch', cfg: state.cfg, rounds: state.rounds, isDefault: state.isDefault,
+    names, confirmedAt: Date.now(), ver: SCHED_VER };
+  const fields = { name: SYNC_NAME, date: '2026-12-13', rounds: state.cfg.R, schedule_json: JSON.stringify(payload) };
+  const rec = await syncFind();
+  const r = await fetch(rec ? `${AT}/Schedules/${rec.id}` : `${AT}/Schedules`,
+    { method: rec ? 'PATCH' : 'POST', headers: AT_H, body: JSON.stringify({ fields }) });
+  const d = await r.json();
+  if (d.error) throw new Error(d.error.message || 'save failed');
+  save(LS + '_remoteStamp', payload.confirmedAt);
+}
+// 접속 시(그리고 화면 복귀 시) 확정된 대진이 있으면 받아와서 바로 보여줌
+let _syncing = false;
+async function syncDown() {
+  if (_syncing || !locked) return;   // 관리자 편집 중에는 덮어쓰지 않음
+  _syncing = true;
+  try {
+    const rec = await syncFind();
+    if (!rec) return;
+    const P = JSON.parse(rec.json || 'null');
+    if (!P || !P.confirmedAt || !Array.isArray(P.rounds)) return;
+    const seen = load(LS + '_remoteStamp', 0);
+    if (P.confirmedAt === seen) return;
+    const changed = JSON.stringify(P.rounds) !== JSON.stringify(state.rounds)
+      || JSON.stringify(P.names || {}) !== JSON.stringify(names);
+    state = { cfg: P.cfg || { ...DEFAULT_CFG }, rounds: P.rounds, isDefault: !!P.isDefault, ver: SCHED_VER };
+    names = P.names || {};
+    save(LS + '_sched', state); save(LS + '_names', names);
+    if (changed && Object.keys(scores).length) { scores = {}; save(LS + '_scores', scores); }
+    save(LS + '_remoteStamp', P.confirmedAt);
+    if (step < 4) { step = 4; save(LS + '_step', step); }
+    renderAll();
+    uiAlert('확정된 대진을 불러왔습니다.');
+  } catch (e) { /* 오프라인·서버 오류 — 로컬 상태 유지 */ }
+  finally { _syncing = false; }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncDown(); });
+
+// 대진 확정: 모두에게 공유하고 편집을 잠근 뒤 경기 기록 단계로 (점수 입력은 누구나 가능)
 async function confirmBracket() {
   if (!locked) {
-    const ok = await uiConfirm('대진을 확정할까요?\n확정하면 인원·대진·추첨 편집이 잠기고, 다시 수정하려면 관리자 비밀번호가 필요합니다.');
+    if (!hasNames() && !(await uiConfirm('아직 번호 추첨(이름 배정)이 되지 않았습니다.\n이름 없이 번호만으로 확정할까요?'))) return;
+    const ok = await uiConfirm('대진을 확정할까요?\n확정하면 모든 접속자에게 이 대진이 보이고, 편집은 다시 잠깁니다.');
     if (!ok) return;
+    try {
+      await publishBracket();
+      uiAlert('대진이 확정되어 모두에게 공유되었습니다.');
+    } catch (e) {
+      if (!(await uiConfirm('대진 공유 저장에 실패했습니다 (네트워크/서버).\n이 기기에서만 확정하고 계속할까요?'))) return;
+    }
     locked = true;
     save(LS + '_lock', locked);
   }
@@ -1131,6 +1196,7 @@ function renderAll() {
   }
 }
 renderAll();
+syncDown();   // 확정된 대진이 공유돼 있으면 받아와서 바로 표시
 </script>
 </body>
 </html>

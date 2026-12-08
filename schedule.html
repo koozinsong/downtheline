@@ -783,6 +783,8 @@ async function loadConfirmedSchedules() {
       cachedFetch('getEvents'),
       cachedFetch('getPlayers')
     ]);
+    // 팀 대항전 공유 레코드는 teammatch.html 전용 — 이 목록에서 제외
+    const schedResFiltered = (schedRes||[]).filter(s => !(s.name||'').startsWith('[팀대항전]'));
     const _femaleNames = new Set((playerRes||[]).filter(p=>p.gender==='female').map(p=>p.name));
     // MVP 후보 등 집계용 멤버 판정 (게스트는 Players 미등록이라 자동 제외)
     window._memberNames = new Set((playerRes||[]).map(p=>p.name));
@@ -810,10 +812,10 @@ async function loadConfirmedSchedules() {
 
     // 날짜는 비워두고 사용자가 직접 입력하거나 이벤트 선택 시 자동 채움
 
-    renderConfirmedList(schedRes||[], matchRes||[], _femaleNames);
+    renderConfirmedList(schedResFiltered, matchRes||[], _femaleNames);
 
     // 확정 일정 있으면 폼 숨기되, 버튼은 항상 표시
-    if (schedRes && schedRes.length > 0) {
+    if (schedResFiltered.length > 0) {
       document.getElementById('new-sched-section').style.display = 'none';
       document.getElementById('new-sched-btn').textContent = '+ 새 일정 생성';
     } else {
