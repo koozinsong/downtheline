@@ -154,6 +154,9 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;color:var(--ink);
 .step-panel{display:none;}
 .step-panel.active{display:block;}
 
+.lockpill{display:inline-flex;align-items:center;gap:.4rem;border:1px solid rgba(16,24,32,.15);background:#fff;border-radius:999px;padding:.42rem .95rem;font-family:inherit;font-size:.72rem;font-weight:700;color:var(--sm);cursor:pointer;}
+.lockpill.on{border-color:var(--g3);color:var(--g3);background:rgba(43,111,135,.06);}
+button.editctl:disabled,select.editctl:disabled{opacity:.45;cursor:not-allowed;}
 @media(max-width:640px){
   .wrap{padding:1.4rem .8rem 3rem;}
   #nav{padding:0 .8rem;gap:.6rem;height:52px;}
@@ -192,6 +195,8 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;color:var(--ink);
   <div class="page-title">Down <em>vs</em> Acha</div>
   <p class="page-sub">다운더 - 아차 팀 대항전 · 2026.12.13 (일) 11:00–14:00 · 현장에서 사다리타기/추첨으로 번호를 뽑고, 대진표의 내 번호 자리에서 경기합니다.</p>
 
+  <div id="lockBar" style="text-align:center;margin:-.3rem 0 1rem;"></div>
+
   <div class="steps" id="stepBar"></div>
 
   <div class="info-grid">
@@ -206,16 +211,16 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;color:var(--ink);
     <div class="card setup">
       <div class="setup-title">1단계 · 인원 확정</div>
       <div class="setup-row">
-        <div class="setup-item"><label>팀당 여자</label><select id="cfgW"></select></div>
-        <div class="setup-item"><label>팀당 남자</label><select id="cfgM"></select></div>
-        <div class="setup-item"><label>코트</label><select id="cfgC"></select></div>
-        <div class="setup-item"><label>라운드</label><select id="cfgR"></select></div>
-        <div class="setup-item"><label>여복 수</label><select id="cfgWD"></select></div>
+        <div class="setup-item"><label>팀당 여자</label><select id="cfgW" class="editctl"></select></div>
+        <div class="setup-item"><label>팀당 남자</label><select id="cfgM" class="editctl"></select></div>
+        <div class="setup-item"><label>코트</label><select id="cfgC" class="editctl"></select></div>
+        <div class="setup-item"><label>라운드</label><select id="cfgR" class="editctl"></select></div>
+        <div class="setup-item"><label>여복 수</label><select id="cfgWD" class="editctl"></select></div>
       </div>
       <div class="setup-note">기본은 팀당 여4·남3, 코트 3면, 7라운드(라운드당 25분), 여복 자동(혼복 2 : 여복 1 → 여복 6경기). 현장 인원이 다르거나 여복 수를 바꾸고 싶으면 여기서 조정한 뒤 대진을 생성하세요.</div>
     </div>
     <div class="stepnav">
-      <button class="btn btn-next" onclick="makeSchedule()">대진 생성 →</button>
+      <button class="btn btn-next editctl" onclick="makeSchedule()">대진 생성 →</button>
     </div>
   </div>
 
@@ -237,7 +242,7 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;color:var(--ink);
     </div>
     <div class="stepnav">
       <button class="btn btn-prev" onclick="gotoStep(1)">← 인원 수정</button>
-      <button class="btn btn-ghost" onclick="makeSchedule(true)">↻ 다시 생성</button>
+      <button class="btn btn-ghost editctl" onclick="makeSchedule(true)">↻ 다시 생성</button>
       <button class="btn btn-next" onclick="gotoStep(3)">번호 추첨으로 →</button>
     </div>
   </div>
@@ -252,13 +257,13 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;color:var(--ink);
           <div>
             <div class="assign-col-title" style="color:var(--teamA);">다운더</div>
             <div id="poolA"></div>
-            <button class="btn btn-ghost" style="width:100%;margin-top:.3rem;" onclick="drawTeam('A')">🎲 다운더 추첨</button>
+            <button class="btn btn-ghost editctl" style="width:100%;margin-top:.3rem;" onclick="drawTeam('A')">🎲 다운더 추첨</button>
             <div class="drawres" id="resA"></div>
           </div>
           <div>
             <div class="assign-col-title" style="color:var(--teamB);">아차</div>
             <div id="poolB"></div>
-            <button class="btn btn-ghost" style="width:100%;margin-top:.3rem;" onclick="drawTeam('B')">🎲 아차 추첨</button>
+            <button class="btn btn-ghost editctl" style="width:100%;margin-top:.3rem;" onclick="drawTeam('B')">🎲 아차 추첨</button>
             <div class="drawres" id="resB"></div>
           </div>
         </div>
@@ -414,6 +419,7 @@ if (state.ver !== SCHED_VER) {
   setTimeout(() => uiAlert('대진 알고리즘이 개선되어 대진표가 갱신되었습니다.'), 400);
 }
 let step   = load(LS + '_step', 1);
+let locked = load(LS + '_lock', true);   // 기본은 보기 전용 — 진행자만 잠금 해제
 
 // ─────────────────────────────────────────────
 // 대진 생성기 — 임의 인원(팀당 여W·남M)·코트·라운드
@@ -690,6 +696,7 @@ async function gotoStep(n) {
   window.scrollTo({ top: 0 });
 }
 async function makeSchedule(regen) {
+  if (locked) { uiAlert('보기 전용 모드입니다. 상단의 🔒 버튼으로 편집 모드로 전환하세요.'); return; }
   const W = +document.getElementById('cfgW').value;
   const M = +document.getElementById('cfgM').value;
   const C = +document.getElementById('cfgC').value;
@@ -777,9 +784,9 @@ function roundsHTML(withScores, withNames) {
         : `<span class="chip ${slot[0]==='여'?'f':'m'} t${team}">${slot}</span>`;
       const mid = withScores
         ? `<div class="m-score">
-            <input type="number" min="0" max="6" inputmode="numeric" value="${sc[0]}" placeholder="-" onchange="setScore('${key}',0,this.value)">
+            <input type="number" min="0" max="6" inputmode="numeric" value="${sc[0]}" placeholder="-" onchange="setScore('${key}',0,this.value)" ${locked ? 'disabled' : ''}>
             <span class="m-sep">:</span>
-            <input type="number" min="0" max="6" inputmode="numeric" value="${sc[1]}" placeholder="-" onchange="setScore('${key}',1,this.value)">
+            <input type="number" min="0" max="6" inputmode="numeric" value="${sc[1]}" placeholder="-" onchange="setScore('${key}',1,this.value)" ${locked ? 'disabled' : ''}>
           </div>`
         : `<span class="m-vs">vs</span>`;
       return `<div class="m-row ${withScores ? '' : 'noscore'} ${cls}">
@@ -816,17 +823,18 @@ function renderPools() {
     const rows = [];
     for (let i = 0; i < W; i++) rows.push(`<div class="assign-row">
       <span class="pool-tag f">여 ${i + 1}</span>
-      <input type="text" placeholder="이름 입력" value="${esc((pools[team].f || [])[i] || '')}" oninput="setPool('${team}','f',${i},this.value)">
+      <input type="text" placeholder="이름 입력" value="${esc((pools[team].f || [])[i] || '')}" oninput="setPool('${team}','f',${i},this.value)" ${locked ? 'disabled' : ''}>
     </div>`);
     for (let i = 0; i < M; i++) rows.push(`<div class="assign-row">
       <span class="pool-tag m">남 ${i + 1}</span>
-      <input type="text" placeholder="이름 입력" value="${esc((pools[team].m || [])[i] || '')}" oninput="setPool('${team}','m',${i},this.value)">
+      <input type="text" placeholder="이름 입력" value="${esc((pools[team].m || [])[i] || '')}" oninput="setPool('${team}','m',${i},this.value)" ${locked ? 'disabled' : ''}>
     </div>`);
     document.getElementById('pool' + team).innerHTML = rows.join('');
     renderDrawResult(team, false);
   });
 }
 function setPool(team, g, i, v) {
+  if (locked) return;
   if (!pools[team]) pools[team] = { f: [], m: [] };
   pools[team][g][i] = v;
   save(LS + '_pools', pools);
@@ -846,6 +854,7 @@ function renderDrawResult(team, _animate) {
 }
 let _drawing = false;
 async function drawTeam(team) {
+  if (locked) { uiAlert('보기 전용 모드입니다. 상단의 🔒 버튼으로 편집 모드로 전환하세요.'); return; }
   if (_drawing) return;
   const { W, M } = state.cfg;
   const f = Array.from({ length: W }, (_, i) => ((pools[team].f || [])[i] || '').trim());
@@ -884,6 +893,7 @@ async function drawTeam(team) {
 }
 
 function setScore(key, idx, v) {
+  if (locked) return;
   const sc = scores[key] || ['',''];
   sc[idx] = v === '' ? '' : Math.max(0, Math.min(6, parseInt(v, 10) || 0));
   scores[key] = sc;
@@ -1016,9 +1026,29 @@ function renderWinner() {
     <div class="winner-sub">${sub}</div>`;
 }
 
+// ── 보기 전용(잠금) 모드: 구경하는 사람이 추첨·생성·점수를 잘못 누르지 않게 ──
+function renderLock() {
+  document.getElementById('lockBar').innerHTML = locked
+    ? `<button class="lockpill" onclick="toggleLock()">🔒 보기 전용 · 진행자는 여기를 눌러 편집</button>`
+    : `<button class="lockpill on" onclick="toggleLock()">🔓 편집 모드 · 누르면 다시 잠금</button>`;
+  document.querySelectorAll('.editctl').forEach(el => { el.disabled = locked; });
+}
+async function toggleLock() {
+  if (locked) {
+    const ok = await uiConfirm('편집 모드로 전환할까요?\n추첨·대진 생성·점수 입력은 진행자 1명만 하는 것을 권장합니다.');
+    if (!ok) return;
+    locked = false;
+  } else {
+    locked = true;
+  }
+  save(LS + '_lock', locked);
+  renderAll();
+}
+
 function renderAll() {
   renderStepBar();
   renderConfig();
+  renderLock();
   if (step === 2) {
     renderRules();
     document.getElementById('roundsPreview').innerHTML = roundsHTML(false, false);
