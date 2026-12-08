@@ -395,14 +395,21 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const save = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} };
 const pad2 = n => String(n).padStart(2,'0');
 
+// 대진 알고리즘 버전 — 올리면 모든 기기의 저장된 대진이 다음 로드 때 새로 만들어짐
+const SCHED_VER = 2;
+
 let names  = load(LS + '_names', {});
 let scores = load(LS + '_scores', {});
-let state  = load(LS + '_sched', null) || { cfg: {...DEFAULT_CFG}, rounds: defaultRounds(), isDefault: true };
-// 기본 구성인데 저장된 대진이 구버전이면 최신 기본 대진으로 자동 갱신 (점수는 시작 전이므로 초기화)
-if (state.isDefault && JSON.stringify(state.rounds) !== JSON.stringify(DEFAULT_ROUNDS)) {
-  state.rounds = DEFAULT_ROUNDS;
+let state  = load(LS + '_sched', null) || { cfg: {...DEFAULT_CFG}, rounds: defaultRounds(), isDefault: true, ver: SCHED_VER };
+// 구버전 알고리즘으로 만든 대진이면 같은 설정으로 다시 생성 (점수는 초기화)
+if (state.ver !== SCHED_VER) {
+  const c = state.cfg || { ...DEFAULT_CFG };
+  const wd = c.wd ?? -1;
+  const isDef = c.W === DEFAULT_CFG.W && c.M === DEFAULT_CFG.M && c.C === DEFAULT_CFG.C && c.R === DEFAULT_CFG.R && (wd === -1 || wd === 6);
+  state = { cfg: c, rounds: isDef ? DEFAULT_ROUNDS : generateSchedule(c.W, c.M, c.C, c.R, wd), isDefault: isDef, ver: SCHED_VER };
   save(LS + '_sched', state);
-  scores = {}; save(LS + '_scores', scores);
+  if (Object.keys(scores).length) { scores = {}; save(LS + '_scores', scores); }
+  setTimeout(() => uiAlert('대진 알고리즘이 개선되어 대진표가 갱신되었습니다.'), 400);
 }
 let step   = load(LS + '_step', 1);
 
@@ -579,15 +586,82 @@ function pairUpBest(roundsA, roundsB, restPlan, roundMin, beamWidth = 64) {
   return beam[0].out;
 }
 
+// 대진 품질 종합 점수 (낮을수록 좋음) — 0회 맞대결 쌍 > 최대 맞대결 > 재대결·파트너 중복 > 쏠림 > 같은 번호
+function schedScore(rounds, W, M) {
+  const meets = {}, partner = {}, matchup = {};
+  let sameLabel = 0;
+  rounds.forEach(rd => rd.matches.forEach(m => {
+    m.a.forEach(x => m.b.forEach(y => {
+      meets[x + '|' + y] = (meets[x + '|' + y] || 0) + 1;
+      if (x === y) sameLabel++;
+    }));
+    const pa = 'A:' + [...m.a].sort().join(','), pb = 'B:' + [...m.b].sort().join(',');
+    partner[pa] = (partner[pa] || 0) + 1; partner[pb] = (partner[pb] || 0) + 1;
+    const mu = [...m.a].sort().join(',') + '|' + [...m.b].sort().join(',');
+    matchup[mu] = (matchup[mu] || 0) + 1;
+  }));
+  let partnerDup = 0, rematch = 0;
+  Object.values(partner).forEach(v => { if (v > 1) partnerDup += v - 1; });
+  Object.values(matchup).forEach(v => { if (v > 1) rematch += v - 1; });
+  const slots = [];
+  for (let i = 1; i <= W; i++) slots.push('여' + i);
+  for (let i = 1; i <= M; i++) slots.push('남' + i);
+  let zeros = 0, max = 0, spread = 0;
+  slots.forEach(x => slots.forEach(y => {
+    const v = meets[x + '|' + y] || 0;
+    if (v === 0) zeros++;
+    if (v > max) max = v;
+    spread += v * v * v;
+  }));
+  return zeros * 1e9 + max * 1e7 + (rematch + partnerDup) * 1e6 + spread * 100 + sameLabel;
+}
+
+// 라운드 안에서 같은 성별 선수를 경기끼리 맞바꿔 가며 0회 맞대결 쌍을 제거하는 국소 탐색
+// (같은 성별 교환이므로 혼복/여복/남복 포맷은 그대로 유지됨)
+function repairMeets(rounds, W, M, passes = 8) {
+  let best = schedScore(rounds, W, M);
+  for (let p = 0; p < passes; p++) {
+    let improved = false;
+    for (const rd of rounds) {
+      const ms = rd.matches;
+      for (let i = 0; i < ms.length; i++) for (let j = i + 1; j < ms.length; j++) {
+        for (const side of ['a', 'b']) {
+          for (let pi = 0; pi < ms[i][side].length; pi++) for (let pj = 0; pj < ms[j][side].length; pj++) {
+            const u = ms[i][side][pi], v = ms[j][side][pj];
+            if (u[0] !== v[0]) continue;
+            ms[i][side][pi] = v; ms[j][side][pj] = u;
+            const s = schedScore(rounds, W, M);
+            if (s < best) { best = s; improved = true; }
+            else { ms[i][side][pi] = u; ms[j][side][pj] = v; }
+          }
+        }
+      }
+    }
+    if (!improved) break;
+  }
+  return rounds;
+}
+
 function generateSchedule(W, M, C, R, wd = -1) {
   const N = W + M;
   const perRound = Math.min(C, Math.floor(N / 2));
   const restPerRound = N - perRound * 2;
   const restPlan = buildRestPlan(W, M, R, restPerRound);
   const fmtPlan = planFormats(restPlan, W, M, wd);
-  const a = genTeamPairs(restPlan, fmtPlan, W, M, 600);
-  const b = genTeamPairs(restPlan, fmtPlan, W, M, 600);
-  return pairUpBest(a, b, restPlan, Math.floor(180 / R));
+  // 여러 번 생성 + 국소 탐색으로 다듬어 상대 분포가 가장 고른 대진을 선택
+  let best = null, bestS = Infinity;
+  const t0 = Date.now();
+  for (let t = 0; t < 40; t++) {
+    const a = genTeamPairs(restPlan, fmtPlan, W, M, 200);
+    const b = genTeamPairs(restPlan, fmtPlan, W, M, 200);
+    const rounds = repairMeets(pairUpBest(a, b, restPlan, Math.floor(180 / R)), W, M);
+    const s = schedScore(rounds, W, M);
+    if (s < bestS) { best = rounds; bestS = s; }
+    // bestS 해석: zeros×1e9 + max×1e7 + … → 0회 쌍 없음 + 최대 3회면 충분
+    if (bestS < 1e9 && Math.floor(bestS / 1e7) % 100 <= 3) break;
+    if (Date.now() - t0 > 2000) break;                  // 시간 초과 방지
+  }
+  return best;
 }
 
 // ─────────────────────────────────────────────
@@ -629,6 +703,7 @@ async function makeSchedule(regen) {
     cfg: { W, M, C, R, wd },
     rounds: isDefault ? defaultRounds() : generateSchedule(W, M, C, R, wd),
     isDefault,
+    ver: SCHED_VER,
   };
   save(LS + '_sched', state);
   gotoStep(2);
