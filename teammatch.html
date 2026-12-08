@@ -116,6 +116,12 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;color:var(--ink);
 .m-team.right{justify-content:flex-end;}
 .chip{font-size:.72rem;font-weight:600;padding:.16rem .5rem;border-radius:4px;white-space:nowrap;}
 .chip.f{background:var(--fbg);color:var(--female);} .chip.m{background:var(--mbg);color:var(--male);}
+.chip.tA{box-shadow:inset 0 -2px 0 var(--teamA);}
+.chip.tB{box-shadow:inset 0 -2px 0 var(--teamB);}
+.team-head{border-top:none !important;padding-top:0 !important;padding-bottom:.15rem !important;}
+.team-head .th{font-family:'Barlow Condensed',sans-serif;font-size:.64rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;}
+.team-head .th.a{color:var(--teamA);text-align:right;}
+.team-head .th.b{color:var(--teamB);}
 .m-score{display:flex;align-items:center;gap:.2rem;}
 .m-score input{width:2.1rem;text-align:center;border:1px solid rgba(16,24,32,.12);border-radius:8px;padding:.3rem .1rem;font-family:'Barlow Condensed',sans-serif;font-size:.95rem;font-weight:700;outline:none;background:#fff;-moz-appearance:textfield;}
 .m-score input::-webkit-outer-spin-button,.m-score input::-webkit-inner-spin-button{-webkit-appearance:none;}
@@ -569,7 +575,7 @@ async function makeSchedule(regen) {
 // 렌더링
 // ─────────────────────────────────────────────
 const disp = (team, slot) => { const n = (names[team + '_' + slot] || '').trim(); return n || slot; };
-const chip = (team, slot) => `<span class="chip ${slot[0]==='여'?'f':'m'}">${esc(disp(team, slot))}</span>`;
+const chip = (team, slot) => `<span class="chip ${slot[0]==='여'?'f':'m'} t${team}">${esc(disp(team, slot))}</span>`;
 
 function renderStepBar() {
   document.getElementById('stepBar').innerHTML = STEPS.map((s, i) => {
@@ -624,7 +630,7 @@ function roundsHTML(withScores, withNames) {
       const done = sc[0] !== '' && sc[1] !== '';
       const cls = withScores && done ? (+sc[0] > +sc[1] ? 'won-a' : (+sc[1] > +sc[0] ? 'won-b' : '')) : '';
       const mkChip = (team, slot) => withNames ? chip(team, slot)
-        : `<span class="chip ${slot[0]==='여'?'f':'m'}">${slot}</span>`;
+        : `<span class="chip ${slot[0]==='여'?'f':'m'} t${team}">${slot}</span>`;
       const mid = withScores
         ? `<div class="m-score">
             <input type="number" min="0" max="9" inputmode="numeric" value="${sc[0]}" placeholder="-" onchange="setScore('${key}',0,this.value)">
@@ -641,12 +647,18 @@ function roundsHTML(withScores, withNames) {
       </div>`;
     }).join('');
     const restTxt = r.rest && r.rest.length ? `휴식 · 양팀 ${r.rest.join(', ')}` : '전원 출전';
+    const teamHead = `<div class="m-row ${withScores ? '' : 'noscore'} team-head">
+      <div></div><span class="fmt-badge" style="visibility:hidden;"></span>
+      <div class="th a">${TEAM_A}</div>
+      <span class="m-vs" style="visibility:hidden;">vs</span>
+      <div class="th b">${TEAM_B}</div>
+    </div>`;
     return `<div class="card round">
       <div class="round-head">
         <span class="round-no">R${r.no}</span>
         <span class="round-time">${r.time}</span>
         <span class="round-rest">${restTxt}</span>
-      </div>${rows}</div>`;
+      </div>${teamHead}${rows}</div>`;
   }).join('');
 }
 
@@ -745,7 +757,7 @@ function pstatsHTML(withRecord) {
   }));
   const row = (t, s) => {
     const x = rec[t + '_' + s], d = x.gf - x.ga;
-    return `<tr><td><span class="chip ${s[0]==='여'?'f':'m'}">${esc(disp(t === 'A' ? 'A' : 'B', s))}</span></td>
+    return `<tr><td><span class="chip ${s[0]==='여'?'f':'m'} t${t}">${esc(disp(t, s))}</span></td>
       <td style="color:${t==='A'?'var(--teamA)':'var(--teamB)'};font-weight:700;">${t==='A'?TEAM_A:TEAM_B}</td>
       <td>${x.w}승 ${x.d}무 ${x.l}패</td><td>${d > 0 ? '+' : ''}${d}</td>
       <td>${x.w*3 + x.d}</td></tr>`;
