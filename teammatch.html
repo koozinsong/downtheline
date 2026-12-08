@@ -1464,7 +1464,7 @@ setInterval(() => { if (!document.hidden) syncDown(); }, 30000);
 // ── 새 버전 자동 반영 ──
 // 설치형(홈 화면) 앱은 페이지가 며칠씩 떠 있어서 배포해도 예전 화면이 남음.
 // sw.js의 캐시 버전을 주기적으로 확인해 달라지면 캐시를 우회해 새로고침.
-const BUILD = 'dtl-v32';   // 배포할 때 sw.js의 CACHE와 같이 올릴 것
+const BUILD = 'dtl-v33';   // 배포할 때 sw.js의 CACHE와 같이 올릴 것
 let _updReloaded = false;
 async function checkUpdate() {
   try {
@@ -1627,17 +1627,38 @@ function buildBracketImage(useNames) {
   ctx.font = '400 18px ' + KR; ctx.fillStyle = '#8b9aa2';
   ctx.fillText('Down the Line', pad, H - 26);
   const url = cv.toDataURL('image/png');
-  const ov = document.createElement('div');
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(16,24,32,.74);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1rem;gap:.8rem;';
-  ov.innerHTML = `
-    <img src="${url}" alt="대진표" style="max-width:min(92vw,560px);max-height:68vh;object-fit:contain;border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.4);background:#fff;">
-    <div style="font-size:.74rem;color:rgba(255,255,255,.85);text-align:center;">모바일에서는 이미지를 길게 눌러 사진에 저장할 수도 있어요</div>
-    <div style="display:flex;gap:.6rem;">
-      <a href="${url}" download="팀대항전_대진표${useNames ? '' : '_번호'}_2026-12-13.png" style="font-size:.8rem;font-weight:700;padding:.55rem 1.3rem;border-radius:999px;background:#fff;color:#101820;text-decoration:none;">⬇ 다운로드</a>
-      <button data-x style="font-size:.8rem;font-weight:700;padding:.55rem 1.3rem;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;cursor:pointer;">닫기</button>
-    </div>`;
-  ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-x]')) ov.remove(); });
-  document.body.appendChild(ov);
+  const fname = `팀대항전_대진표${useNames ? '' : '_번호'}_2026-12-13.png`;
+  // 블롭을 미리 만들어 둠 — iOS는 data: 링크 다운로드가 불안정해서 공유 시트/블롭 URL 사용
+  cv.toBlob(blob => {
+    const file = blob ? new File([blob], fname, { type: 'image/png' }) : null;
+    const canShare = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(16,24,32,.74);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1rem;gap:.8rem;';
+    ov.innerHTML = `
+      <img src="${url}" alt="대진표" style="max-width:min(92vw,560px);max-height:68vh;object-fit:contain;border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.4);background:#fff;">
+      <div style="font-size:.74rem;color:rgba(255,255,255,.85);text-align:center;">저장이 안 되면 이미지를 길게 눌러 '사진에 저장'을 이용하세요</div>
+      <div style="display:flex;gap:.6rem;">
+        <button data-dl style="font-size:.8rem;font-weight:700;padding:.55rem 1.3rem;border-radius:999px;border:none;background:#fff;color:#101820;cursor:pointer;">${canShare ? '📤 저장 · 공유' : '⬇ 다운로드'}</button>
+        <button data-x style="font-size:.8rem;font-weight:700;padding:.55rem 1.3rem;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;cursor:pointer;">닫기</button>
+      </div>`;
+    ov.addEventListener('click', e => {
+      if (e.target.closest('[data-dl]')) {
+        if (canShare) {
+          navigator.share({ files: [file] }).catch(() => {});   // 사용자가 취소해도 조용히
+        } else if (blob) {
+          const u = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = u; a.download = fname;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(u), 5000);
+          uiAlert('다운로드 폴더에 저장했습니다.');
+        }
+        return;
+      }
+      if (e.target === ov || e.target.closest('[data-x]')) ov.remove();
+    });
+    document.body.appendChild(ov);
+  }, 'image/png');
 }
 
 function renderAll() {
