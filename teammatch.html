@@ -457,23 +457,70 @@ function slotList(W, M) {
 }
 function shuffled(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
-// 휴식 로테이션: 여/남 번갈아 순서의 큐를 돌려 연속 휴식 없이 고르게 쉼
-function buildRestPlan(W, M, R, restPerRound) {
-  const order = [];
-  const big = W >= M ? '여' : '남', small = W >= M ? '남' : '여';
-  const bigN = Math.max(W, M), smallN = Math.min(W, M);
-  let bi = 1, si = 1;
-  while (bi <= bigN || si <= smallN) {
-    if (si <= smallN) order.push(small + si++);
-    if (bi <= bigN) order.push(big + bi++);
+// 휴식 로테이션. Rw(여자 총 휴식 수) 미지정: 여/남 번갈아 큐로 고르게.
+// Rw 지정: 여복·남복 목표에 맞춰 성별 휴식 비율을 조정 (예: 여복 0이면 여자만 쉼)
+function buildRestPlan(W, M, R, restPerRound, Rw) {
+  const total = restPerRound * R;
+  if (Rw === undefined || Rw === null || Rw < 0) {
+    const order = [];
+    const big = W >= M ? '여' : '남', small = W >= M ? '남' : '여';
+    const bigN = Math.max(W, M), smallN = Math.min(W, M);
+    let bi = 1, si = 1;
+    while (bi <= bigN || si <= smallN) {
+      if (si <= smallN) order.push(small + si++);
+      if (bi <= bigN) order.push(big + bi++);
+    }
+    const plan = []; let p = 0;
+    for (let r = 0; r < R; r++) {
+      const rest = [];
+      for (let k = 0; k < restPerRound; k++) { rest.push(order[p % order.length]); p++; }
+      plan.push(rest);
+    }
+    return plan;
   }
-  const plan = []; let p = 0;
+  Rw = Math.max(0, Math.min(total, Math.round(Rw)));
+  // 성별 시퀀스를 전체 슬롯에 고르게 분산 (브레젠험), 사람은 성별별로 순환
+  const seq = [];
+  for (let i = 0; i < total; i++) {
+    seq.push(Math.floor((i + 1) * Rw / total) > Math.floor(i * Rw / total) ? '여' : '남');
+  }
+  let wi = 0, mi = 0;
+  const plan = [];
+  let k = 0;
   for (let r = 0; r < R; r++) {
     const rest = [];
-    for (let k = 0; k < restPerRound; k++) { rest.push(order[p % order.length]); p++; }
+    for (let j = 0; j < restPerRound; j++, k++) {
+      let who;
+      if (seq[k] === '여' && W > 0) {
+        who = '여' + (wi % W + 1); wi++;
+        let guard = 0;
+        while (rest.includes(who) && guard++ < W) { who = '여' + (wi % W + 1); wi++; }
+      } else {
+        who = '남' + (mi % M + 1); mi++;
+        let guard = 0;
+        while (rest.includes(who) && guard++ < M) { who = '남' + (mi % M + 1); mi++; }
+      }
+      rest.push(who);
+    }
     plan.push(rest);
   }
   return plan;
+}
+
+// 여복(wd)·남복(md) 목표를 이루기 위한 여자 총 휴식 수. -1 = 기본(교대) 배분으로 충분
+function neededRw(W, M, C, R, wd, md) {
+  const N = W + M;
+  const perRound = Math.min(C, Math.floor(N / 2));
+  const restPerRound = Math.max(0, N - perRound * 2);
+  const total = restPerRound * R;
+  if (total === 0 || (wd < 0 && md < 0)) return -1;
+  const { diff } = fmtBounds(W, M, C, R);            // 기본 배분에서의 여복−남복 차
+  if (!Number.isInteger(diff)) return -1;
+  let w = wd, m = md;
+  if (wd >= 0 && md < 0) { m = wd - diff; if (m >= 0) return -1; m = 0; }
+  else if (md >= 0 && wd < 0) { w = md + diff; if (w >= 0) return -1; w = 0; }
+  // x+2w = W·R−Rw, x+2m = M·R−Rm, Rw+Rm = total → Rw = (total + (W−M)·R − 2(w−m)) / 2
+  return Math.max(0, Math.min(total, Math.round((total + (W - M) * R - 2 * (w - m)) / 2)));
 }
 
 // 라운드별 포맷 결정
@@ -686,7 +733,7 @@ function generateSchedule(W, M, C, R, wd = -1, md = -1) {
   const N = W + M;
   const perRound = Math.min(C, Math.floor(N / 2));
   const restPerRound = N - perRound * 2;
-  const restPlan = buildRestPlan(W, M, R, restPerRound);
+  const restPlan = buildRestPlan(W, M, R, restPerRound, neededRw(W, M, C, R, wd, md));
   const fmtPlan = planFormats(restPlan, W, M, wd, md);
   // 여러 번 생성 + 국소 탐색으로 다듬어 상대 분포가 가장 고른 대진을 선택
   let best = null, bestS = Infinity;
@@ -802,17 +849,21 @@ function refreshFmtOptions(selWd, selMd) {
   const wd = selWd !== undefined ? selWd : +wdEl.value || -1;
   const md = selMd !== undefined ? selMd : +mdEl.value || -1;
   const { diff, maxW, maxM } = fmtBounds(W, M, C, R);
+  // 휴식 배분을 조정하면 여복이 기본 차이(diff)보다 적어도 됨 — 그땐 남복 0으로 생성
+  const totalMatches = (() => { const N2 = W + M; return Math.min(C, Math.floor(N2 / 2)) * R; })();
   let wOpts = '', mOpts = '';
   if (Number.isInteger(diff)) {
-    for (let v = 0; v <= Math.min(12, Math.max(maxW, 0)); v++) {
-      const mv = v - diff;                       // 이 여복 수일 때 따라오는 남복 수
-      const bad = mv < 0 || mv > maxM || v > maxW;
-      wOpts += `<option value="${v}" ${v === wd ? 'selected' : ''} ${bad ? 'disabled' : ''}>${v}경기 ${bad ? '(인원상 불가)' : `(남복 ${mv})`}</option>`;
+    for (let v = 0; v <= Math.min(12, totalMatches); v++) {
+      const mv = Math.max(0, v - diff);          // 이 여복 수일 때의 남복 수 (부족분은 휴식 조정)
+      const bad = v + mv > totalMatches || (diff >= 0 ? false : v - diff > Math.max(maxM, totalMatches));
+      const label = `${v}경기 (남복 ${mv}${v - diff < 0 ? ' · 여자 휴식 증가' : ''})`;
+      wOpts += `<option value="${v}" ${v === wd ? 'selected' : ''} ${bad ? 'disabled' : ''}>${bad ? v + '경기 (인원상 불가)' : label}</option>`;
     }
-    for (let m = 0; m <= Math.min(12, Math.max(maxM, 0)); m++) {
-      const v = m + diff;
-      const bad = v < 0 || v > maxW || m > maxM;
-      mOpts += `<option value="${m}" ${m === md ? 'selected' : ''} ${bad ? 'disabled' : ''}>${m}경기 ${bad ? '(인원상 불가)' : `(여복 ${v})`}</option>`;
+    for (let m = 0; m <= Math.min(12, totalMatches); m++) {
+      const wv = Math.max(0, m + diff);
+      const bad = m + wv > totalMatches;
+      const label = `${m}경기 (여복 ${wv}${m + diff < 0 ? ' · 남자 휴식 증가' : ''})`;
+      mOpts += `<option value="${m}" ${m === md ? 'selected' : ''} ${bad ? 'disabled' : ''}>${bad ? m + '경기 (인원상 불가)' : label}</option>`;
     }
   } else {
     for (let v = 0; v <= 12; v++) wOpts += `<option value="${v}" ${v === wd ? 'selected' : ''}>${v}경기</option>`;
@@ -847,7 +898,7 @@ function renderRules() {
   const mn = games.length ? Math.min(...games) : 0, mx = games.length ? Math.max(...games) : 0;
   document.getElementById('rulesList').innerHTML = [
     `총 ${total}경기 — 혼복 ${tot.mixed} · 여복 ${tot.womens} · 남복 ${tot.mens}`,
-    mn === mx ? `전원 똑같이 ${mn}경기씩, 연속 휴식 없음` : `1인당 ${mn}–${mx}경기, 연속 휴식 없음 (아래 표 참고)`,
+    mn === mx ? `전원 똑같이 ${mn}경기씩, 연속 휴식 없음` : `1인당 ${mn}–${mx}경기 (아래 표 참고)`,
     state.isDefault ? '같은 팀 파트너는 겹치지 않음 — 모든 조합과 정확히 1번씩 호흡' : '같은 팀 파트너 중복 최소화',
     state.isDefault ? '모든 상대와 최소 1번씩 맞대결 (최대 3번, 혼복 이성 상대는 정확히 1번씩)' : '상대가 최대한 고르게 섞이도록 배정',
     '팀 승점: 승 3점 · 무 1점 · 패 0점, 동점 시 득실차',
