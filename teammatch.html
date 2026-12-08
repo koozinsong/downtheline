@@ -784,8 +784,10 @@ async function makeSchedule(regen) {
   let md = +document.getElementById('cfgMD').value;     // -1 = 자동
   let wd2 = wd;
   if (W + M < 4 || (W < 2 && M < 2)) { uiAlert('복식 경기를 짤 수 없는 인원입니다. (최소 4명, 한쪽 성별 2명 이상)'); return; }
-  if (hasScores() && !(await uiConfirm('대진을 새로 만들면 입력된 점수가 초기화됩니다. 계속할까요?'))) return;
+  if ((hasScores() || hasNames())
+    && !(await uiConfirm('대진을 새로 만들면 추첨된 번호 배정과 입력된 점수가 모두 초기화됩니다. 계속할까요?'))) return;
   scores = {}; save(LS + '_scores', scores);
+  names = {}; save(LS + '_names', names);   // 추첨 배정 무조건 리셋 (참가자 명단 선택은 유지)
   // 기본 설정 + 여복 자동(또는 6)이면 검증된 고정 대진 사용
   const isDefault = W === DEFAULT_CFG.W && M === DEFAULT_CFG.M && C === DEFAULT_CFG.C && R === DEFAULT_CFG.R
     && (wd2 === -1 || wd2 === 6) && (md === -1 || md === 3);
