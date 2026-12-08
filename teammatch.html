@@ -42,14 +42,12 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;color:var(--ink);
 
 .card{background:rgba(255,255,255,.82);border:1px solid rgba(16,24,32,.08);border-radius:20px;box-shadow:0 14px 34px rgba(43,111,135,.07);overflow:hidden;}
 
-/* 스텝 바 */
-.steps{display:flex;gap:.3rem;margin-bottom:1.4rem;flex-wrap:wrap;}
-.step-pill{font-family:'Barlow Condensed',sans-serif;font-size:.7rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:.45rem .85rem;border-radius:999px;border:1px solid rgba(16,24,32,.1);background:#fff;color:var(--sm2);cursor:default;display:flex;align-items:center;gap:.35rem;}
-.step-pill .n{display:inline-flex;align-items:center;justify-content:center;width:1.1rem;height:1.1rem;border-radius:50%;background:rgba(16,24,32,.07);font-size:.62rem;}
-.step-pill.done{color:var(--g);border-color:rgba(43,111,135,.3);cursor:pointer;}
-.step-pill.done .n{background:rgba(43,111,135,.12);}
-.step-pill.active{color:#fff;background:var(--g);border-color:var(--g);}
-.step-pill.active .n{background:rgba(255,255,255,.22);}
+/* 스텝 바 — 동그라미 + 현재 단계 알약 */
+.steps{display:flex;gap:.4rem;margin-bottom:1.1rem;align-items:center;flex-wrap:wrap;}
+.sdot{width:26px;height:26px;border-radius:50%;background:#e8e4da;color:#8a939c;font-size:.68rem;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;}
+.sdot.done{background:var(--g);color:#fff;cursor:pointer;}
+.spill{height:28px;border-radius:999px;background:#101820;color:#fff;font-size:.68rem;font-weight:800;display:inline-flex;align-items:center;padding:0 .85rem;letter-spacing:1px;white-space:nowrap;}
+.s-info{margin-left:auto;font-size:.64rem;color:var(--sm2);}
 
 /* 정보 요약 */
 .info-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin-bottom:1.4rem;}
@@ -61,8 +59,8 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;color:var(--ink);
 /* 하단 내비 버튼 */
 .stepnav{display:flex;gap:.6rem;margin-top:1.2rem;flex-wrap:wrap;}
 .btn{font-family:'Barlow Condensed',sans-serif;font-size:.76rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;border-radius:999px;padding:.6rem 1.4rem;cursor:pointer;transition:all .2s;border:1px solid transparent;}
-.btn-next{color:#fff;background:var(--g);border-color:var(--g);margin-left:auto;}
-.btn-next:hover{background:var(--g2);}
+.btn-next{flex:1 1 auto;color:#fff;background:#101820;border-color:#101820;border-radius:14px;padding:.95rem 1.2rem;font-size:.8rem;margin-left:auto;}
+.btn-next:hover{background:#2d4654;}
 .btn-prev{color:#53636b;background:#fff;border-color:rgba(16,24,32,.12);}
 .btn-prev:hover{color:var(--ink);border-color:rgba(16,24,32,.3);}
 .btn-ghost{color:var(--g);background:#fff;border-color:rgba(43,111,135,.3);}
@@ -105,6 +103,14 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;color:var(--ink);
 .selchip.on.m{background:var(--fm);border-color:var(--fm);color:#fff;}
 .selchip.add{border-style:dashed;color:var(--sm2);}
 .selchip:disabled{opacity:.5;cursor:not-allowed;}
+.teamtabs{display:flex;background:#eee9dd;border-radius:12px;padding:4px;margin:.2rem 0 1rem;}
+.teamtab{flex:1;height:38px;border:none;border-radius:9px;background:transparent;color:#8a939c;font-size:.8rem;font-weight:700;cursor:pointer;font-family:inherit;}
+.teamtab.on{color:#fff;font-weight:800;}
+.teamtab.on.A{background:var(--teamA);} .teamtab.on.B{background:var(--teamB);}
+.btn-draw{width:100%;margin-top:.6rem;border:none;border-radius:14px;color:#fff;font-family:'Barlow Condensed',sans-serif;font-size:.85rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;padding:.95rem;cursor:pointer;}
+.btn-draw.A{background:var(--teamA);box-shadow:0 10px 22px rgba(43,111,135,.3);}
+.btn-draw.B{background:var(--teamB);box-shadow:0 10px 22px rgba(176,86,47,.3);}
+button.btn-draw:disabled{opacity:.45;cursor:not-allowed;}
 .numbadge{flex:0 0 2.2rem;text-align:center;font-size:.72rem;font-weight:800;border-radius:7px;padding:.25rem 0;}
 .numbadge.f{color:var(--fw);background:rgba(192,92,122,.1);} .numbadge.m{color:var(--fm);background:rgba(60,111,165,.1);}
 .drawgrid{display:grid;grid-template-columns:1fr 1fr;column-gap:.8rem;}
@@ -149,11 +155,23 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;color:var(--ink);
 .mnames .side{flex:1;display:flex;flex-wrap:wrap;gap:.25rem .5rem;}
 .mnames .side.a{justify-content:flex-end;}
 .pname{font-size:.84rem;font-weight:700;white-space:nowrap;}
+.pname.f{color:var(--fw);} .pname.m{color:var(--fm);}   /* 남/여 구별: 이름 색 */
 .pname.click{cursor:pointer;}
 .pname.tA{box-shadow:inset 0 -3px 0 rgba(43,111,135,.4);}
 .pname.tB{box-shadow:inset 0 -3px 0 rgba(176,86,47,.4);}
-.pname.hlon{background:var(--gdl);border-radius:4px;padding:0 .2rem;}
+.pname.hlon{background:var(--gdl);border-radius:4px;padding:0 .2rem;color:var(--ink);}
 .mvs{font-size:.68rem;color:var(--sm2);font-weight:700;}
+.mrow.compact{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;cursor:pointer;}
+.mrow.compact .cnames{display:flex;gap:.35rem;flex-wrap:wrap;}
+.msc{margin-left:auto;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:1.1rem;white-space:nowrap;}
+.msc .sa{color:var(--teamA);} .msc .sb{color:var(--teamB);} .msc .sd{color:var(--sm2);font-weight:600;font-size:.9rem;}
+.hltog{display:flex;align-items:center;gap:.6rem;background:#fff;border:1px solid rgba(16,24,32,.08);border-radius:12px;padding:.65rem .9rem;margin-top:.2rem;cursor:pointer;}
+.hltog b{font-size:.72rem;color:var(--ink2);white-space:nowrap;}
+.hltog .hint{font-size:.66rem;color:var(--sm2);flex:1;}
+.tog{width:38px;height:22px;border-radius:999px;background:#e8e4da;position:relative;flex:0 0 auto;transition:background .2s;}
+.tog::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(16,24,32,.25);transition:left .2s;}
+.tog.on{background:var(--g);}
+.tog.on::after{left:18px;}
 .stp{display:flex;align-items:center;justify-content:center;gap:.4rem;margin-top:.55rem;}
 .stp button{width:44px;height:44px;border-radius:12px;font-size:20px;font-weight:700;cursor:pointer;border:1px solid rgba(16,24,32,.12);background:#fff;color:#5b6670;padding:0;font-family:inherit;}
 .stp button.fa{border:none;background:var(--teamA);color:#fff;}
@@ -186,8 +204,12 @@ button.editctl:disabled,select.editctl:disabled{opacity:.45;cursor:not-allowed;}
   .nav-title{font-size:.8rem;letter-spacing:2px;}
   .nav-link{font-size:.58rem;padding:.3rem .55rem;letter-spacing:1px;}
   .info-grid{grid-template-columns:1fr 1fr;gap:.5rem;}
-  .board{padding:1rem;gap:.5rem;}
-  .board-pts{font-size:2rem;}
+  /* 3단계부터는 목업처럼 화면을 간결하게: 히어로·정보 카드 숨김 */
+  body[data-step="3"] .page-title,body[data-step="4"] .page-title,body[data-step="5"] .page-title,
+  body[data-step="3"] .page-sub,body[data-step="4"] .page-sub,body[data-step="5"] .page-sub,
+  body[data-step="3"] .info-grid,body[data-step="4"] .info-grid,body[data-step="5"] .info-grid{display:none;}
+  .board{padding:.8rem 1rem;gap:.5rem;}
+  .board-pts{font-size:1.9rem;}
   .assign-grid{grid-template-columns:1fr;}
   .chip{font-size:.66rem;padding:.14rem .4rem;}
   .legend{gap:.6rem;padding:.5rem .7rem;}
@@ -271,19 +293,19 @@ button.editctl:disabled,select.editctl:disabled{opacity:.45;cursor:not-allowed;}
       <div class="assign-body">
         <div class="rules-title" style="margin-bottom:.3rem;">3단계 · 번호 추첨</div>
         <div style="font-size:.74rem;color:var(--sm);line-height:1.6;margin-bottom:.9rem;">명단에서 참가자를 탭해 선택하세요 (없는 이름은 ＋직접 입력). 선택 순서는 상관없고, 추첨을 누르면 대진 번호(여1·남1…)가 <b>무작위로</b> 배정됩니다. 누가 몇 번이 될지는 추첨 전까지 알 수 없습니다.</div>
-        <div class="assign-grid">
-          <div>
-            <div class="assign-col-title" style="color:var(--teamA);">다운더</div>
-            <div id="poolA"></div>
-            <button class="btn btn-ghost editctl" style="width:100%;margin-top:.3rem;" onclick="drawTeam('A')">🎲 다운더 번호 추첨</button>
-            <div class="drawres" id="resA"></div>
-          </div>
-          <div>
-            <div class="assign-col-title" style="color:var(--teamB);">아차</div>
-            <div id="poolB"></div>
-            <button class="btn btn-ghost editctl" style="width:100%;margin-top:.3rem;" onclick="drawTeam('B')">🎲 아차 번호 추첨</button>
-            <div class="drawres" id="resB"></div>
-          </div>
+        <div class="teamtabs">
+          <button class="teamtab A on" id="tabA" onclick="setDrawTab('A')">다운더</button>
+          <button class="teamtab B" id="tabB" onclick="setDrawTab('B')">아차</button>
+        </div>
+        <div id="teamColA">
+          <div id="poolA"></div>
+          <button class="btn-draw A editctl" onclick="drawTeam('A')">🎲 다운더 번호 추첨</button>
+          <div class="drawres" id="resA"></div>
+        </div>
+        <div id="teamColB" style="display:none;">
+          <div id="poolB"></div>
+          <button class="btn-draw B editctl" onclick="drawTeam('B')">🎲 아차 번호 추첨</button>
+          <div class="drawres" id="resB"></div>
         </div>
       </div>
     </div>
@@ -309,7 +331,6 @@ button.editctl:disabled,select.editctl:disabled{opacity:.45;cursor:not-allowed;}
         <div class="board-sub" id="recB"></div>
       </div>
     </div>
-    <div class="progress-note" id="progressNote"></div>
     <div id="roundsScore"></div>
     <div class="stepnav">
       <button class="btn btn-prev" onclick="gotoStep(3)">← 추첨으로</button>
@@ -788,8 +809,9 @@ async function gotoStep(n) {
     }
   }
   step = n;
-  openRounds = null;        // 단계가 바뀌면 접기/강조 상태 초기화
+  openRounds = null;        // 단계가 바뀌면 접기/강조/입력 상태 초기화
   hlKey = null;
+  editKey = undefined;
   save(LS + '_step', step);
   renderAll();
   window.scrollTo({ top: 0 });
@@ -843,11 +865,20 @@ const chip = (team, slot) => `<span class="chip ${slot[0]==='여'?'f':'m'} t${te
 function renderStepBar() {
   document.getElementById('stepBar').innerHTML = STEPS.map((s, i) => {
     const n = i + 1;
-    const cls = n === step ? 'active' : (n < step ? 'done' : '');
-    const click = n < step ? `onclick="gotoStep(${n})"` : '';
-    return `<div class="step-pill ${cls}" ${click}><span class="n">${n}</span>${s}</div>`;
-  }).join('');
+    if (n === step) return `<span class="spill">${n} ${s}</span>`;
+    if (n < step) return `<span class="sdot done" onclick="gotoStep(${n})" title="${s}">✓</span>`;
+    return `<span class="sdot">${n}</span>`;
+  }).join('') + (step === 4 ? '<span class="s-info" id="stepInfo"></span>' : '');
   for (let i = 1; i <= 5; i++) document.getElementById('panel' + i).classList.toggle('active', i === step);
+  document.body.dataset.step = step;
+}
+let drawTab = 'A';
+function setDrawTab(t) {
+  drawTab = t;
+  document.getElementById('teamColA').style.display = t === 'A' ? '' : 'none';
+  document.getElementById('teamColB').style.display = t === 'B' ? '' : 'none';
+  document.getElementById('tabA').classList.toggle('on', t === 'A');
+  document.getElementById('tabB').classList.toggle('on', t === 'B');
 }
 
 function fillSelect(id, from, to, cur, suffix) {
@@ -956,60 +987,98 @@ function toggleHL(team, slot) {
   hlKey = hlKey === k ? null : k;
   rerenderRounds();
 }
+let editKey;            // undefined = 자동(첫 미입력 경기), null = 모두 닫힘
+let _effEdit = null;    // 이번 렌더에서 실제로 열린 경기
+function toggleEdit(key) {
+  editKey = _effEdit === key ? null : key;
+  rerenderRounds();
+}
+function toggleHLRow() {
+  if (hlKey) { hlKey = null; rerenderRounds(); }
+  else uiAlert('대진표에서 선수 이름을 탭하면 그 선수 경기만 강조됩니다.');
+}
 function rerenderRounds() {
   if (step === 2) document.getElementById('roundsPreview').innerHTML = roundsHTML(false, false);
   if (step === 3) document.getElementById('roundsNamed').innerHTML = roundsHTML(false, true);
   if (step === 4) document.getElementById('roundsScore').innerHTML = roundsHTML(true, true);
 }
-function legendHTML(hint) {
+function legendHTML() {
   return `<div class="legend">
     <span class="lg-item" style="color:var(--teamA);"><span class="lg-sq" style="background:var(--teamA);"></span>${TEAM_A}</span>
     <span class="lg-item" style="color:var(--teamB);"><span class="lg-sq" style="background:var(--teamB);"></span>${TEAM_B}</span>
     <span class="lg-item" style="color:var(--fx);"><span class="lg-bar" style="background:var(--fx);"></span>혼복</span>
-    <span class="lg-item" style="color:var(--fw);"><span class="lg-bar" style="background:var(--fw);"></span>여복</span>
-    <span class="lg-item" style="color:var(--fm);"><span class="lg-bar" style="background:var(--fm);"></span>남복</span>
-    ${hint ? `<span class="lg-hint">${hint}</span>` : ''}
+    <span class="lg-item" style="color:var(--fw);"><span class="lg-bar" style="background:var(--fw);"></span>여복·여</span>
+    <span class="lg-item" style="color:var(--fm);"><span class="lg-bar" style="background:var(--fm);"></span>남복·남</span>
   </div>`;
 }
 function roundsHTML(withScores, withNames) {
-  const collapsible = withScores;                       // 경기 기록 화면에서만 접기
+  const collapsible = withScores || withNames;          // 추첨·기록 화면에서 접기 (2단계 미리보기는 전체 펼침)
   const open = collapsible ? (openRounds || new Set([currentRoundNo()])) : null;
+  // 자동으로 열어 둘 스테퍼: 현재 라운드의 첫 미입력 경기
+  let autoEdit = null;
+  if (withScores) {
+    const cur = state.rounds.find(r => r.no === currentRoundNo());
+    if (cur) cur.matches.forEach((m, i) => {
+      const sc = scores[cur.no + '_' + i];
+      if (autoEdit === null && !(sc && sc[0] !== '' && sc[1] !== '')) autoEdit = cur.no + '_' + i;
+    });
+  }
+  _effEdit = editKey === undefined ? autoEdit : editKey;
   const pname = (team, slot) => {
     const label = withNames ? disp(team, slot) : slot;
     const k = team + '_' + slot;
-    const click = withNames ? ` onclick="toggleHL('${team}','${slot}')"` : '';
-    return `<span class="pname t${team}${withNames ? ' click' : ''}${hlKey === k ? ' hlon' : ''}"${click}>${esc(label)}</span>`;
+    const click = withNames ? ` onclick="event.stopPropagation();toggleHL('${team}','${slot}')"` : '';
+    return `<span class="pname ${slot[0] === '여' ? 'f' : 'm'} t${team}${withNames ? ' click' : ''}${hlKey === k ? ' hlon' : ''}"${click}>${esc(label)}</span>`;
   };
   const body = state.rounds.map(r => {
     const total = r.matches.length, entered = roundDone(r);
+    const isCur = r.no === currentRoundNo();
     const restNamed = withNames && r.rest && r.rest.some(s => (names['A_' + s] || '').trim() || (names['B_' + s] || '').trim());
     const restTxt = !(r.rest && r.rest.length) ? '전원 출전'
       : restNamed
         ? '휴식 ' + r.rest.map(s => `${s} (${esc((names['A_' + s] || '').trim() || '?')}·${esc((names['B_' + s] || '').trim() || '?')})`).join(', ')
         : `휴식 양팀 ${r.rest.join(', ')}`;
     if (collapsible && !open.has(r.no)) {
-      const st = entered === total ? `<b class="ok">${entered}/${total} ✓</b>` : `${entered}/${total} 입력`;
+      const st = withScores ? (entered === total ? `<b class="ok">${entered}/${total} ✓</b> · ` : `${entered}/${total} 입력 · `) : '';
       return `<div class="rcol" onclick="toggleRound(${r.no})">
         <span class="rcol-no">R${r.no}</span><span class="rcol-time">${r.time}</span>
-        <span class="rcol-info">${st} · ${restTxt}</span><span class="rcol-arrow">▸</span>
+        <span class="rcol-info">${st}${restTxt}</span><span class="rcol-arrow">▸</span>
       </div>`;
     }
+    const status = !collapsible ? ''
+      : withScores
+        ? (entered === total ? ' · 완료' : (isCur ? ' · 진행 중' : ' · 대기'))
+        : (isCur ? ' · 지금 이 라운드' : '');
     const rows = r.matches.map((m, i) => {
       const key = r.no + '_' + i;
       const sc = scores[key] || ['',''];
       const done = sc[0] !== '' && sc[1] !== '';
-      const won = withScores && done ? (+sc[0] > +sc[1] ? 'won-a' : (+sc[1] > +sc[0] ? 'won-b' : '')) : '';
+      const won = withScores && done ? (+sc[0] > +sc[1] ? ' won-a' : (+sc[1] > +sc[0] ? ' won-b' : '')) : '';
       const hasHL = hlKey && (hlKey[0] === 'A' ? m.a : m.b).includes(hlKey.slice(2));
+      const dim = hlKey && !hasHL ? ' dim' : '';
+      const editing = withScores && _effEdit === key;
+      if (withScores && !editing) {
+        // 압축 한 줄: 탭하면 스테퍼가 열림
+        const msc = done
+          ? `<span class="msc"><span class="sa">${sc[0]}</span> <span class="sd">:</span> <span class="sb">${sc[1]}</span></span>`
+          : `<span class="msc"><span class="sd">− : −</span></span>`;
+        return `<div class="mrow compact fmt-${m.fmt}${won}${dim}" onclick="toggleEdit('${key}')">
+          <span class="fmt-tag ${m.fmt}">${FMT_LABEL[m.fmt]}</span>
+          <span class="cnames">${m.a.map(s => pname('A', s)).join('')}</span>
+          <span class="mvs">vs</span>
+          <span class="cnames">${m.b.map(s => pname('B', s)).join('')}</span>
+          ${msc}</div>`;
+      }
       const stp = withScores ? `<div class="stp">
-          <button onclick="stepScore('${key}',0,-1)" aria-label="${TEAM_A} 점수 내리기">−</button>
+          <button onclick="event.stopPropagation();stepScore('${key}',0,-1)" aria-label="${TEAM_A} 점수 내리기">−</button>
           <span class="v a">${sc[0] === '' ? '–' : sc[0]}</span>
-          <button class="fa" onclick="stepScore('${key}',0,1)" aria-label="${TEAM_A} 점수 올리기">+</button>
+          <button class="fa" onclick="event.stopPropagation();stepScore('${key}',0,1)" aria-label="${TEAM_A} 점수 올리기">+</button>
           <span class="c">:</span>
-          <button onclick="stepScore('${key}',1,-1)" aria-label="${TEAM_B} 점수 내리기">−</button>
+          <button onclick="event.stopPropagation();stepScore('${key}',1,-1)" aria-label="${TEAM_B} 점수 내리기">−</button>
           <span class="v b">${sc[1] === '' ? '–' : sc[1]}</span>
-          <button class="fb" onclick="stepScore('${key}',1,1)" aria-label="${TEAM_B} 점수 올리기">+</button>
+          <button class="fb" onclick="event.stopPropagation();stepScore('${key}',1,1)" aria-label="${TEAM_B} 점수 올리기">+</button>
         </div>` : '';
-      return `<div class="mrow fmt-${m.fmt} ${won}${hlKey && !hasHL ? ' dim' : ''}">
+      return `<div class="mrow fmt-${m.fmt}${won}${dim}" ${withScores ? `onclick="toggleEdit('${key}')" style="cursor:pointer;"` : ''}>
         <span class="fmt-tag ${m.fmt}">${FMT_LABEL[m.fmt]} · ${i + 1}코트</span>
         <div class="mnames">
           <div class="side a">${m.a.map(s => pname('A', s)).join('')}</div>
@@ -1018,17 +1087,19 @@ function roundsHTML(withScores, withNames) {
         </div>${stp}</div>`;
     }).join('');
     const head = `<div class="rex-head${collapsible ? ' clickable' : ''}" ${collapsible ? `onclick="toggleRound(${r.no})"` : ''}>
-      <span class="rex-no">R${r.no}</span><span class="rex-time">${r.time}</span>
+      <span class="rex-no">R${r.no}</span><span class="rex-time">${r.time}${status}</span>
       <span class="rex-rest">${restTxt}</span>${collapsible ? '<span class="rcol-arrow">▾</span>' : ''}
     </div>`;
     return `<div class="rex">${head}${rows}</div>`;
   }).join('');
-  const hint = withNames ? '이름을 탭하면 그 선수 경기만 강조됩니다' : '';
-  const hlbar = hlKey && withNames
-    ? `<div class="hlbar"><b>${esc(disp(hlKey[0], hlKey.slice(2)))}</b> 경기만 강조 중
-        <button class="btn btn-prev" style="margin-left:auto;padding:.3rem .8rem;" onclick="toggleHL('${hlKey[0]}','${hlKey.slice(2)}')">해제</button></div>`
+  const hltog = withNames
+    ? `<div class="hltog" onclick="toggleHLRow()">
+        <b>내 경기만 보기${hlKey ? ' — ' + esc(disp(hlKey[0], hlKey.slice(2))) : ''}</b>
+        <span class="hint">이름을 탭하면 그 선수 경기만 하이라이트</span>
+        <span class="tog${hlKey ? ' on' : ''}"></span>
+      </div>`
     : '';
-  return legendHTML(hint) + hlbar + body;
+  return legendHTML() + body + hltog;
 }
 
 // ── 번호 추첨: 참가자를 명단에서 선택(순서 무관) → 추첨으로 번호 무작위 배정 ──
@@ -1094,7 +1165,8 @@ function renderDrawResult(team) {
   if (!el) return;
   if (!teamAssigned(team)) { el.innerHTML = ''; return; }
   const slots = slotList(state.cfg.W, state.cfg.M);
-  el.innerHTML = '<div class="drawgrid">' + slots.map(s => `<div class="drawres-row show settled">
+  el.innerHTML = '<div style="font-size:.72rem;font-weight:800;color:var(--sm);margin-top:.9rem;">추첨 결과</div>'
+    + '<div class="drawgrid">' + slots.map(s => `<div class="drawres-row show settled">
     <span class="numbadge ${s[0] === '여' ? 'f' : 'm'}">${s}</span>
     <span class="drawres-name">${esc(disp(team, s))}</span>
   </div>`).join('') + '</div>';
@@ -1146,6 +1218,7 @@ function stepScore(key, idx, d) {
   sc[idx] = Math.max(0, Math.min(6, base + d));
   scores[key] = sc;
   save(LS + '_scores', scores);
+  editKey = key;            // 입력 중인 경기는 계속 열어 둠
   rerenderRounds();
   renderBoard();
 }
@@ -1181,8 +1254,8 @@ function renderBoard() {
     else if (pb > pa) lead.textContent = TEAM_B + ' 리드';
     else lead.textContent = da === db ? '동점' : (da > db ? TEAM_A + ' 득실 우세' : TEAM_B + ' 득실 우세');
   });
-  const note = document.getElementById('progressNote');
-  if (note) note.textContent = `${total}경기 중 ${entered}경기 입력됨`;
+  const si = document.getElementById('stepInfo');
+  if (si) si.textContent = `${total}경기 중 ${entered} 입력`;
 }
 
 function pstatsHTML(withRecord) {
@@ -1470,24 +1543,35 @@ function saveBracketImage() {
       ctx.font = '800 17px ' + KR;
       ctx.fillText(`${FMT_LABEL[m.fmt]} · ${i + 1}코트`, pad, y + 10);
       const cy = y + 42;
-      const an = m.a.map(s => disp('A', s)).join(' · ');
-      const bn = m.b.map(s => disp('B', s)).join(' · ');
       const sc = scores[r.no + '_' + i] || ['', ''];
       const done = sc[0] !== '' && sc[1] !== '';
       ctx.textAlign = 'center';
       if (done) { ctx.font = '800 30px ' + BC; ctx.fillStyle = '#101820'; ctx.fillText(`${sc[0]} : ${sc[1]}`, W / 2, cy); }
       else { ctx.font = '700 19px ' + KR; ctx.fillStyle = '#b9c0c8'; ctx.fillText('vs', W / 2, cy); }
+      // 선수 이름: 남/여 색 구분 + 팀색 밑줄
       const sideW = W / 2 - 82 - pad;
-      ctx.textAlign = 'right'; ctx.fillStyle = '#101820';
-      fitText(ctx, an, sideW, 24, '700', KR);
-      ctx.fillText(an, W / 2 - 82, cy);
-      const aw = Math.min(ctx.measureText(an).width, sideW);
-      ctx.fillStyle = 'rgba(43,111,135,.4)'; ctx.fillRect(W / 2 - 82 - aw, cy + 8, aw, 4);
-      ctx.textAlign = 'left'; ctx.fillStyle = '#101820';
-      fitText(ctx, bn, sideW, 24, '700', KR);
-      ctx.fillText(bn, W / 2 + 82, cy);
-      const bw = Math.min(ctx.measureText(bn).width, sideW);
-      ctx.fillStyle = 'rgba(176,86,47,.4)'; ctx.fillRect(W / 2 + 82, cy + 8, bw, 4);
+      const drawSide = (slots2, team, anchorX, alignRight, under) => {
+        const parts = slots2.map(s => ({ t: disp(team, s), f: s[0] === '여' }));
+        const sep = ' · ';
+        let size = 24, total;
+        do {
+          ctx.font = `700 ${size}px ${KR}`;
+          total = parts.reduce((a2, p) => a2 + ctx.measureText(p.t).width, 0) + ctx.measureText(sep).width * (parts.length - 1);
+        } while (total > sideW && --size > 13);
+        let x = alignRight ? anchorX - total : anchorX;
+        const x0 = x;
+        ctx.textAlign = 'left';
+        parts.forEach((p, j) => {
+          ctx.fillStyle = p.f ? '#c05c7a' : '#3c6fa5';
+          ctx.fillText(p.t, x, cy);
+          x += ctx.measureText(p.t).width;
+          if (j < parts.length - 1) { ctx.fillStyle = '#b9c0c8'; ctx.fillText(sep, x, cy); x += ctx.measureText(sep).width; }
+        });
+        ctx.fillStyle = under;
+        ctx.fillRect(x0, cy + 8, total, 4);
+      };
+      drawSide(m.a, 'A', W / 2 - 82, true, 'rgba(43,111,135,.4)');
+      drawSide(m.b, 'B', W / 2 + 82, false, 'rgba(176,86,47,.4)');
       y += mrowH;
     });
     y += 44;
