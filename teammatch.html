@@ -1464,7 +1464,7 @@ setInterval(() => { if (!document.hidden) syncDown(); }, 30000);
 // ── 새 버전 자동 반영 ──
 // 설치형(홈 화면) 앱은 페이지가 며칠씩 떠 있어서 배포해도 예전 화면이 남음.
 // sw.js의 캐시 버전을 주기적으로 확인해 달라지면 캐시를 우회해 새로고침.
-const BUILD = 'dtl-v33';   // 배포할 때 sw.js의 CACHE와 같이 올릴 것
+const BUILD = 'dtl-v34';   // 배포할 때 sw.js의 CACHE와 같이 올릴 것
 let _updReloaded = false;
 async function checkUpdate() {
   try {
@@ -1543,8 +1543,18 @@ function buildBracketImage(useNames) {
   const SC = 2, W = 1080, pad = 56, mrowH = 64;
   const KR = '"Noto Sans KR",sans-serif', BC = '"Barlow Condensed","Noto Sans KR",sans-serif';
   const FMT_COLOR = { mixed: '#7c6fae', womens: '#c05c7a', mens: '#3c6fa5' };
+  // 개인별 경기 수 (양팀 공통 — 번호 기준)
+  const slots = slotList(state.cfg.W, state.cfg.M);
+  const stat = {};
+  slots.forEach(s => stat[s] = { mixed: 0, womens: 0, mens: 0, rest: [] });
+  state.rounds.forEach(r => {
+    r.matches.forEach(m => m.a.forEach(s => { if (stat[s]) stat[s][m.fmt]++; }));
+    (r.rest || []).forEach(s => { if (stat[s]) stat[s].rest.push('R' + r.no); });
+  });
+  const statRows = Math.ceil(slots.length / 2);
   let H = 212;
   state.rounds.forEach(r => { H += 20 + r.matches.length * mrowH + 44; });
+  H += 56 + statRows * 36 + 44;   // 개인별 경기 수 카드
   H += 56;
   const cv = document.createElement('canvas');
   cv.width = W * SC; cv.height = H * SC;
@@ -1624,6 +1634,45 @@ function buildBracketImage(useNames) {
     });
     y += 44;
   });
+  // ── 개인별 경기 수 카드 ──
+  {
+    const cardH2 = 56 + statRows * 36;
+    ctx.fillStyle = '#ffffff';
+    rr(ctx, pad - 18, y - 34, W - (pad - 18) * 2, cardH2, 14);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(16,24,32,.1)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#101820'; ctx.font = '800 22px ' + KR;
+    ctx.fillText('개인별 경기 수 (양팀 공통)', pad, y);
+    y += 40;
+    const colW = (W - pad * 2) / 2;
+    slots.forEach((s, i) => {
+      const cx = pad + (i % 2) * colW;
+      const cyy = y + Math.floor(i / 2) * 36;
+      const f = s[0] === '여';
+      ctx.fillStyle = f ? 'rgba(192,92,122,.12)' : 'rgba(60,111,165,.12)';
+      rr(ctx, cx, cyy - 21, 56, 29, 7);
+      ctx.fill();
+      ctx.fillStyle = f ? '#c05c7a' : '#3c6fa5';
+      ctx.font = '800 18px ' + KR; ctx.textAlign = 'center';
+      ctx.fillText(s, cx + 28, cyy);
+      ctx.textAlign = 'left';
+      const st2 = stat[s];
+      const tot = st2.mixed + st2.womens + st2.mens;
+      const parts = [];
+      if (st2.mixed) parts.push('혼' + st2.mixed);
+      if (st2.womens) parts.push('여' + st2.womens);
+      if (st2.mens) parts.push('남' + st2.mens);
+      let txt = `${tot}경기 (${parts.join('·')})${st2.rest.length ? ' · 휴식 ' + st2.rest.join(',') : ''}`;
+      if (useNames) {
+        const na = (names['A_' + s] || '').trim(), nb = (names['B_' + s] || '').trim();
+        if (na || nb) txt = `${na || '?'}·${nb || '?'} — ` + txt;
+      }
+      ctx.fillStyle = '#2d4654';
+      fitText(ctx, txt, colW - 86, 19, '600', KR);
+      ctx.fillText(txt, cx + 68, cyy);
+    });
+    y += statRows * 36 + 44;
+  }
   ctx.font = '400 18px ' + KR; ctx.fillStyle = '#8b9aa2';
   ctx.fillText('Down the Line', pad, H - 26);
   const url = cv.toDataURL('image/png');
