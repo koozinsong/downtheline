@@ -100,7 +100,7 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;color:var(--ink);
 .assign-label.f{background:var(--fbg);color:var(--female);} .assign-label.m{background:var(--mbg);color:var(--male);}
 .assign-row input{flex:1;min-width:0;border:1px solid rgba(16,24,32,.12);border-radius:8px;padding:.38rem .6rem;font-family:inherit;font-size:.8rem;outline:none;background:#fff;}
 .assign-row input:focus{border-color:var(--g3);}
-.pool-tag{flex:0 0 1.6rem;font-size:.68rem;font-weight:700;text-align:center;padding:.2rem 0;border-radius:6px;}
+.pool-tag{flex:0 0 2.4rem;font-size:.68rem;font-weight:700;text-align:center;padding:.2rem 0;border-radius:6px;white-space:nowrap;}
 .pool-tag.f{background:var(--fbg);color:var(--female);} .pool-tag.m{background:var(--mbg);color:var(--male);}
 .drawres{margin-top:.7rem;}
 .drawres-row{display:flex;align-items:center;gap:.6rem;padding:.32rem .2rem;border-top:1px dashed rgba(16,24,32,.08);opacity:0;transform:translateY(4px);transition:opacity .25s,transform .25s;}
@@ -167,7 +167,9 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;color:var(--ink);
   .m-court{font-size:.6rem;}
   .fmt-badge{display:none;}
   .chip{font-size:.66rem;padding:.14rem .4rem;}
-  .m-score input{width:1.9rem;font-size:.88rem;}
+  .m-score input{width:2.2rem;font-size:16px;}
+  /* iOS는 글꼴 16px 미만 입력창에 포커스하면 화면을 확대해 라벨이 가려짐 → 16px로 방지 */
+  .assign-row input{font-size:16px;padding:.45rem .6rem;}
   .round-head{padding:.8rem .8rem .3rem;}
   .step-pill{font-size:.6rem;padding:.35rem .6rem;letter-spacing:1px;}
   .btn{font-size:.68rem;padding:.5rem 1rem;}
@@ -813,12 +815,12 @@ function renderPools() {
   ['A', 'B'].forEach(team => {
     const rows = [];
     for (let i = 0; i < W; i++) rows.push(`<div class="assign-row">
-      <span class="pool-tag f">여</span>
-      <input type="text" placeholder="이름" value="${esc((pools[team].f || [])[i] || '')}" oninput="setPool('${team}','f',${i},this.value)">
+      <span class="pool-tag f">여 ${i + 1}</span>
+      <input type="text" placeholder="이름 입력" value="${esc((pools[team].f || [])[i] || '')}" oninput="setPool('${team}','f',${i},this.value)">
     </div>`);
     for (let i = 0; i < M; i++) rows.push(`<div class="assign-row">
-      <span class="pool-tag m">남</span>
-      <input type="text" placeholder="이름" value="${esc((pools[team].m || [])[i] || '')}" oninput="setPool('${team}','m',${i},this.value)">
+      <span class="pool-tag m">남 ${i + 1}</span>
+      <input type="text" placeholder="이름 입력" value="${esc((pools[team].m || [])[i] || '')}" oninput="setPool('${team}','m',${i},this.value)">
     </div>`);
     document.getElementById('pool' + team).innerHTML = rows.join('');
     renderDrawResult(team, false);
