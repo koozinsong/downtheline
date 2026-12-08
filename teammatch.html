@@ -216,8 +216,9 @@ button.editctl:disabled,select.editctl:disabled{opacity:.45;cursor:not-allowed;}
         <div class="setup-item"><label>코트</label><select id="cfgC" class="editctl"></select></div>
         <div class="setup-item"><label>라운드</label><select id="cfgR" class="editctl"></select></div>
         <div class="setup-item"><label>여복 수</label><select id="cfgWD" class="editctl"></select></div>
+        <div class="setup-item"><label>남복 수</label><select id="cfgMD" class="editctl"></select></div>
       </div>
-      <div class="setup-note">기본은 팀당 여4·남3, 코트 3면, 7라운드(라운드당 25분), 여복 자동(혼복 2 : 여복 1 → 여복 6경기). 현장 인원이 다르거나 여복 수를 바꾸고 싶으면 여기서 조정한 뒤 대진을 생성하세요.</div>
+      <div class="setup-note">기본은 팀당 여4·남3, 코트 3면, 7라운드(라운드당 25분), 여복·남복 자동(혼복 2 : 여복 1 → 혼복 12·여복 6·남복 3). 현장 인원이 다르거나 여복·남복 수를 바꾸고 싶으면 여기서 조정한 뒤 대진을 생성하세요. 인원 구조상 지정한 수가 정확히 안 나오는 조합은 가장 가까운 대진으로 만들어집니다.</div>
     </div>
     <div class="stepnav">
       <button class="btn btn-next editctl" onclick="makeSchedule()">대진 생성 →</button>
@@ -436,9 +437,9 @@ let state  = load(LS + '_sched', null) || { cfg: {...DEFAULT_CFG}, rounds: defau
 // 구버전 알고리즘으로 만든 대진이면 같은 설정으로 다시 생성 (점수는 초기화)
 if (state.ver !== SCHED_VER) {
   const c = state.cfg || { ...DEFAULT_CFG };
-  const wd = c.wd ?? -1;
-  const isDef = c.W === DEFAULT_CFG.W && c.M === DEFAULT_CFG.M && c.C === DEFAULT_CFG.C && c.R === DEFAULT_CFG.R && (wd === -1 || wd === 6);
-  state = { cfg: c, rounds: isDef ? DEFAULT_ROUNDS : generateSchedule(c.W, c.M, c.C, c.R, wd), isDefault: isDef, ver: SCHED_VER };
+  const wd = c.wd ?? -1, md = c.md ?? -1;
+  const isDef = c.W === DEFAULT_CFG.W && c.M === DEFAULT_CFG.M && c.C === DEFAULT_CFG.C && c.R === DEFAULT_CFG.R && (wd === -1 || wd === 6) && (md === -1 || md === 3);
+  state = { cfg: c, rounds: isDef ? DEFAULT_ROUNDS : generateSchedule(c.W, c.M, c.C, c.R, wd, md), isDefault: isDef, ver: SCHED_VER };
   save(LS + '_sched', state);
   if (Object.keys(scores).length) { scores = {}; save(LS + '_scores', scores); }
   setTimeout(() => uiAlert('대진 알고리즘이 개선되어 대진표가 갱신되었습니다.'), 400);
@@ -477,10 +478,10 @@ function buildRestPlan(W, M, R, restPerRound) {
 }
 
 // 라운드별 포맷 결정
-// targetWD < 0: 자동 — 혼복 최대 기조 + 전체 혼복:여복 ≈ 2:1
-// targetWD >= 0: 여복 총 개수를 지정값에 맞춤 (나머지는 혼복 우선)
-function planFormats(restPlan, W, M, targetWD = -1) {
-  let totX = 0, totW = 0;
+// targetWD/targetMD < 0: 자동 — 혼복 최대 기조 + 전체 혼복:여복 ≈ 2:1
+// targetWD/targetMD >= 0: 여복/남복 총 개수를 지정값에 맞춤 (나머지는 혼복 우선)
+function planFormats(restPlan, W, M, targetWD = -1, targetMD = -1) {
+  let totX = 0, totW = 0, totM = 0;
   const R = restPlan.length;
   return restPlan.map((rest, ri) => {
     const wRest = rest.filter(s => s[0] === '여').length;
@@ -490,19 +491,26 @@ function planFormats(restPlan, W, M, targetWD = -1) {
     let best = null, bestCost = Infinity;
     for (let x = parity; x <= maxX; x += 2) {
       const w = (Wp - x) / 2, m = (Mp - x) / 2;
-      let cost;
+      let cost = 0;
       if (targetWD >= 0) {
         const need = targetWD - totW;               // 남은 여복 수요
         const ideal = need / (R - ri);              // 이번 라운드 적정 여복
-        cost = (w < ideal ? (ideal - w) * 25 : (w - ideal) * 10) - x; // 목표 추종(부족 벌점 강화)
+        cost += (w < ideal ? (ideal - w) * 25 : (w - ideal) * 10) - x; // 목표 추종(부족 벌점 강화)
         if (w > need) cost += (w - need) * 100;     // 목표 초과 금지
-      } else {
+      }
+      if (targetMD >= 0) {
+        const needM = targetMD - totM;              // 남은 남복 수요
+        const idealM = needM / (R - ri);            // 이번 라운드 적정 남복
+        cost += (m < idealM ? (idealM - m) * 25 : (m - idealM) * 10) - x;
+        if (m > needM) cost += (m - needM) * 100;
+      }
+      if (targetWD < 0 && targetMD < 0) {
         cost = Math.abs((totX + x) - 2 * (totW + w)) * 2 - x * 3;
       }
       if (cost < bestCost) { bestCost = cost; best = { x, w, m }; }
     }
     if (!best) best = { x:0, w:Math.floor(Wp/2), m:Math.floor(Mp/2) };
-    totX += best.x; totW += best.w;
+    totX += best.x; totW += best.w; totM += best.m;
     return best;
   });
 }
@@ -675,12 +683,12 @@ function repairMeets(rounds, W, M, passes = 8) {
   return rounds;
 }
 
-function generateSchedule(W, M, C, R, wd = -1) {
+function generateSchedule(W, M, C, R, wd = -1, md = -1) {
   const N = W + M;
   const perRound = Math.min(C, Math.floor(N / 2));
   const restPerRound = N - perRound * 2;
   const restPlan = buildRestPlan(W, M, R, restPerRound);
-  const fmtPlan = planFormats(restPlan, W, M, wd);
+  const fmtPlan = planFormats(restPlan, W, M, wd, md);
   // 여러 번 생성 + 국소 탐색으로 다듬어 상대 분포가 가장 고른 대진을 선택
   let best = null, bestS = Infinity;
   const t0 = Date.now();
@@ -727,15 +735,16 @@ async function makeSchedule(regen) {
   const C = +document.getElementById('cfgC').value;
   const R = +document.getElementById('cfgR').value;
   const wd = +document.getElementById('cfgWD').value;   // -1 = 자동
+  const md = +document.getElementById('cfgMD').value;   // -1 = 자동
   if (W + M < 4 || (W < 2 && M < 2)) { uiAlert('복식 경기를 짤 수 없는 인원입니다. (최소 4명, 한쪽 성별 2명 이상)'); return; }
   if (hasScores() && !(await uiConfirm('대진을 새로 만들면 입력된 점수가 초기화됩니다. 계속할까요?'))) return;
   scores = {}; save(LS + '_scores', scores);
   // 기본 설정 + 여복 자동(또는 6)이면 검증된 고정 대진 사용
   const isDefault = W === DEFAULT_CFG.W && M === DEFAULT_CFG.M && C === DEFAULT_CFG.C && R === DEFAULT_CFG.R
-    && (wd === -1 || wd === 6);
+    && (wd === -1 || wd === 6) && (md === -1 || md === 3);
   state = {
-    cfg: { W, M, C, R, wd },
-    rounds: isDefault ? defaultRounds() : generateSchedule(W, M, C, R, wd),
+    cfg: { W, M, C, R, wd, md },
+    rounds: isDefault ? defaultRounds() : generateSchedule(W, M, C, R, wd, md),
     isDefault,
     ver: SCHED_VER,
   };
@@ -772,6 +781,10 @@ function renderConfig() {
   const wdEl = document.getElementById('cfgWD');
   wdEl.innerHTML = `<option value="-1" ${wd===-1?'selected':''}>자동</option>`;
   for (let v = 0; v <= 12; v++) wdEl.innerHTML += `<option value="${v}" ${v===wd?'selected':''}>${v}경기</option>`;
+  const md = state.cfg.md ?? -1;
+  const mdEl = document.getElementById('cfgMD');
+  mdEl.innerHTML = `<option value="-1" ${md===-1?'selected':''}>자동</option>`;
+  for (let v = 0; v <= 12; v++) mdEl.innerHTML += `<option value="${v}" ${v===md?'selected':''}>${v}경기</option>`;
   const roundMin = Math.floor(180 / R);
   document.getElementById('infoTime').textContent = `라운드당 ${roundMin}분 · ${R}라운드`;
   const perRound = state.rounds[0] ? state.rounds[0].matches.length : C;

@@ -110,6 +110,15 @@ nav ul li a:hover{color:var(--g);border-bottom-color:var(--g3);}
 .h-stn{font-family:'Barlow Condensed',sans-serif;font-size:2rem;font-weight:800;color:var(--lime);line-height:1;display:block;}
 .h-stl{font-size:.58rem;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.3);margin-top:.2rem;display:block;}
 
+.event-banner{display:flex;align-items:center;gap:.8rem;max-width:430px;margin-bottom:1rem;padding:.75rem 1rem;border-radius:14px;background:linear-gradient(100deg,#2b6f87 0%,#35607a 52%,#b0562f 100%);color:#fff;text-decoration:none;box-shadow:0 10px 26px rgba(43,111,135,.28);opacity:0;animation:fup .7s ease .95s forwards;transition:transform .2s,box-shadow .2s;}
+.event-banner:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(43,111,135,.36);}
+.eb-date{flex:0 0 auto;text-align:center;background:rgba(255,255,255,.16);border-radius:10px;padding:.3rem .55rem;font-family:'Barlow Condensed',sans-serif;line-height:1.1;}
+.eb-date b{display:block;font-size:1.15rem;font-weight:800;}
+.eb-date span{font-size:.6rem;letter-spacing:1px;text-transform:uppercase;opacity:.85;}
+.eb-tx{flex:1;min-width:0;}
+.eb-k{display:block;font-size:.58rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;opacity:.8;margin-bottom:.12rem;}
+.eb-v{display:block;font-size:.88rem;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.eb-go{flex:0 0 auto;font-size:.68rem;font-weight:800;background:#fff;color:#2b6f87;border-radius:999px;padding:.4rem .8rem;white-space:nowrap;}
 .hero-panel{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;max-width:430px;margin-bottom:1.8rem;opacity:0;animation:fup .7s ease 1.05s forwards;}
 .hp-item{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);padding:.85rem 1rem;backdrop-filter:blur(12px);}
 .hp-item[href]{display:block;text-decoration:none;}
@@ -741,6 +750,14 @@ footer{background:#101820;border-top-color:var(--dawn-yellow);}
     </div>
     <div class="h-rule"></div>
     <p class="h-desc">매주 일요일 새벽, 코트 예약과 시합 운영을 한눈에 확인하는 Down the Line 멤버 홈.</p>
+    <a class="event-banner" href="teammatch.html">
+      <span class="eb-date"><b>12.13</b><span>SUN</span></span>
+      <span class="eb-tx">
+        <span class="eb-k">Team Match</span>
+        <span class="eb-v">다운더 vs 아차 팀 대항전</span>
+      </span>
+      <span class="eb-go">대진표 →</span>
+    </a>
     <div class="hero-panel">
       <a class="hp-item" href="booking.html">
         <div class="hp-k">This Sunday</div>
