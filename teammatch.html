@@ -784,6 +784,16 @@ async function makeSchedule(regen) {
   let md = +document.getElementById('cfgMD').value;     // -1 = 자동
   let wd2 = wd;
   if (W + M < 4 || (W < 2 && M < 2)) { uiAlert('복식 경기를 짤 수 없는 인원입니다. (최소 4명, 한쪽 성별 2명 이상)'); return; }
+  // 1인당 경기 수 균등이 최우선 — 균등이 깨지는 설정은 확인 후에만 진행
+  {
+    const _b2 = fmtBounds(W, M, C, R);
+    const uneven = Number.isInteger(_b2.diff) && ((wd2 >= 0 && wd2 - _b2.diff < 0) || (md >= 0 && md + _b2.diff < 0));
+    if (uneven) {
+      const minEq = Math.max(0, _b2.diff);
+      const ok = await uiConfirm(`이 설정은 1인당 경기 수가 달라집니다.\n(한쪽 성별이 더 쉬게 되어 일부는 경기 수가 적어짐)\n전원 같은 경기 수를 원하면 여복 ${minEq}경기 이상으로 하세요.\n이대로 계속할까요?`);
+      if (!ok) return;
+    }
+  }
   if (hasScores() && !(await uiConfirm('대진을 새로 만들면 입력된 점수가 초기화됩니다. 계속할까요?'))) return;
   scores = {}; save(LS + '_scores', scores);
   // 기본 설정 + 여복 자동(또는 6)이면 검증된 고정 대진 사용
@@ -856,13 +866,13 @@ function refreshFmtOptions(selWd, selMd) {
     for (let v = 0; v <= Math.min(12, totalMatches); v++) {
       const mv = Math.max(0, v - diff);          // 이 여복 수일 때의 남복 수 (부족분은 휴식 조정)
       const bad = v + mv > totalMatches || (diff >= 0 ? false : v - diff > Math.max(maxM, totalMatches));
-      const label = `${v}경기 (남복 ${mv}${v - diff < 0 ? ' · 여자 휴식 증가' : ''})`;
+      const label = `${v}경기 (남복 ${mv}${v - diff < 0 ? ' · 경기수 불균등' : ''})`;
       wOpts += `<option value="${v}" ${v === wd ? 'selected' : ''} ${bad ? 'disabled' : ''}>${bad ? v + '경기 (인원상 불가)' : label}</option>`;
     }
     for (let m = 0; m <= Math.min(12, totalMatches); m++) {
       const wv = Math.max(0, m + diff);
       const bad = m + wv > totalMatches;
-      const label = `${m}경기 (여복 ${wv}${m + diff < 0 ? ' · 남자 휴식 증가' : ''})`;
+      const label = `${m}경기 (여복 ${wv}${m + diff < 0 ? ' · 경기수 불균등' : ''})`;
       mOpts += `<option value="${m}" ${m === md ? 'selected' : ''} ${bad ? 'disabled' : ''}>${bad ? m + '경기 (인원상 불가)' : label}</option>`;
     }
   } else {
