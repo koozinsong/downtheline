@@ -1455,9 +1455,36 @@ async function syncDown() {
   } catch (e) { /* 오프라인·서버 오류 — 로컬 상태 유지 */ }
   finally { _syncing = false; }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) syncDown(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { syncDown(); checkUpdate(); } });
 // 화면을 켜 둔 사람도 확정/삭제가 곧 반영되도록 30초마다 확인 (Worker가 GET을 캐시하므로 부담 없음)
 setInterval(() => { if (!document.hidden) syncDown(); }, 30000);
+
+// ── 새 버전 자동 반영 ──
+// 설치형(홈 화면) 앱은 페이지가 며칠씩 떠 있어서 배포해도 예전 화면이 남음.
+// sw.js의 캐시 버전을 주기적으로 확인해 달라지면 캐시를 우회해 새로고침.
+const BUILD = 'dtl-v31';   // 배포할 때 sw.js의 CACHE와 같이 올릴 것
+let _updReloaded = false;
+async function checkUpdate() {
+  try {
+    const t = await (await fetch('sw.js', { cache: 'no-cache' })).text();
+    const m = t.match(/dtl-v\d+/);
+    if (m && m[0] !== BUILD && !_updReloaded) {
+      _updReloaded = true;                                   // 한 번만 (루프 방지)
+      location.replace(location.pathname + '?u=' + Date.now());  // 캐시 우회 리로드
+    }
+  } catch (e) { /* 오프라인 — 다음에 확인 */ }
+}
+setInterval(() => { if (!document.hidden) checkUpdate(); }, 60000);
+checkUpdate();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  let _swReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (_swReloaded) return;
+    _swReloaded = true;
+    location.reload();      // 새 서비스 워커가 활성화되면 새 화면으로
+  });
+}
 
 // 대진 확정: 모두에게 공유하고 편집을 잠근 뒤 경기 기록 단계로 (점수 입력은 누구나 가능)
 async function confirmBracket() {
