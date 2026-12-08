@@ -1280,7 +1280,8 @@ function renderWinner() {
 function renderLock() {
   document.getElementById('lockBar').innerHTML = locked
     ? `<button class="lockpill" onclick="toggleLock()">🔒 대진 편집 잠김 · 관리자 해제 (점수 입력은 자유)</button>`
-    : `<button class="lockpill on" onclick="toggleLock()">🔓 관리자 편집 중 · 누르면 다시 잠금</button>`;
+    : `<button class="lockpill on" onclick="toggleLock()">🔓 관리자 편집 중 · 누르면 다시 잠금</button>
+       <button class="lockpill" style="margin-left:.4rem;border-color:rgba(176,86,47,.4);color:var(--teamB);" onclick="deleteBracket()">🗑 확정 대진 삭제</button>`;
   document.querySelectorAll('.editctl').forEach(el => { el.disabled = locked; });
 }
 async function toggleLock() {
@@ -1322,6 +1323,34 @@ async function publishBracket() {
   if (d.error) throw new Error(d.error.message || 'save failed');
   save(LS + '_remoteStamp', payload.confirmedAt);
 }
+// 확정 상태를 처음으로 되돌림 (대진은 기본값, 참가자 명단 선택은 유지)
+function resetToInitial() {
+  localStorage.removeItem(LS + '_remoteStamp');
+  names = {}; save(LS + '_names', names);
+  scores = {}; save(LS + '_scores', scores);
+  state = { cfg: { ...DEFAULT_CFG }, rounds: defaultRounds(), isDefault: true, ver: SCHED_VER };
+  save(LS + '_sched', state);
+  step = 1; save(LS + '_step', step);
+  openRounds = null; hlKey = null;
+}
+// 관리자: 공유된 확정 대진 삭제 → 모든 접속자가 최초 화면으로 돌아감
+async function deleteBracket() {
+  if (locked) { uiAlert('확정 대진 삭제는 관리자만 할 수 있습니다.'); return; }
+  const ok = await uiConfirm('공유된 확정 대진을 삭제할까요?\n모든 접속자는 다시 최초 화면을 보게 되고,\n이 기기의 대진·추첨·점수도 초기화됩니다.\n(참가자 명단 선택은 유지)');
+  if (!ok) return;
+  try {
+    const rec = await syncFind();
+    if (rec) {
+      const r = await fetch(`${AT}/Schedules/${rec.id}`, { method: 'DELETE', headers: AT_H });
+      const d = await r.json();
+      if (d.error) throw new Error(d.error.message || 'delete failed');
+    }
+  } catch (e) { uiAlert('삭제에 실패했습니다 (네트워크/서버). 잠시 후 다시 시도해주세요.'); return; }
+  resetToInitial();
+  renderAll();
+  window.scrollTo({ top: 0 });
+  uiAlert('확정 대진을 삭제했습니다. 이제 처음 화면부터 다시 시작합니다.');
+}
 // 접속 시(그리고 화면 복귀 시) 확정된 대진이 있으면 받아와서 바로 보여줌
 let _syncing = false;
 async function syncDown() {
@@ -1329,7 +1358,15 @@ async function syncDown() {
   _syncing = true;
   try {
     const rec = await syncFind();
-    if (!rec) return;
+    if (!rec) {
+      // 전에 받아둔 확정 대진이 삭제됐으면 이 기기도 처음 화면으로
+      if (load(LS + '_remoteStamp', 0)) {
+        resetToInitial();
+        renderAll();
+        uiAlert('확정 대진이 삭제되어 처음 화면으로 돌아갑니다.');
+      }
+      return;
+    }
     const P = JSON.parse(rec.json || 'null');
     if (!P || !P.confirmedAt || !Array.isArray(P.rounds)) return;
     const seen = load(LS + '_remoteStamp', 0);
