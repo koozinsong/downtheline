@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>다운더 - 아차 팀 대항전 — Down the Line</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preload" as="image" href="images/logo-emblem.jpg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DTL">
+<meta name="theme-color" content="#fdfaf3">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,300;0,400;0,600;0,700;0,800;0,900&family=Barlow:wght@300;400;500&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+:root{
+  --g:#2b6f87;--g2:#245c70;--g3:#2b6f87;--glt:#9ac8d6;
+  --iv:#fdfaf3;--iv2:#f7efdf;--iv3:#eee0c7;
+  --ink:#101820;--ink2:#2d4654;--sm:#60707a;--sm2:#8b9aa2;
+  --gd:#ff7a59;--gdl:#f2c14e;--w:#ffffff;
+  --ll:rgba(16,24,32,.09);
+  --female:#c9577f;--fbg:#fdebf1;--male:#2b6f87;--mbg:#e6f4f7;
+  --teamA:#2b6f87;--teamB:#b0562f;
+}
+body{font-family:'Barlow','Noto Sans KR',sans-serif;color:var(--ink);
+  background:url("images/autumn-leaves.svg") right -30px top -20px / min(430px,72vw) auto no-repeat, linear-gradient(180deg,#fdfaf3 0%,#f3e7cd 100%);}
+#nav{height:62px;background:rgba(255,255,255,.78);backdrop-filter:blur(18px);box-shadow:0 1px 0 rgba(16,24,32,.07);padding:0 1.4rem;display:flex;align-items:center;gap:1rem;position:sticky;top:0;z-index:100;}
+.nav-back{font-family:'Barlow Condensed',sans-serif;font-size:.72rem;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:#53636b;background:#fff;border:1px solid rgba(16,24,32,.08);padding:.42rem .72rem;border-radius:999px;text-decoration:none;display:flex;align-items:center;gap:.5rem;}
+.nav-back::before{content:'←';}
+.nav-title{font-family:'Barlow Condensed',sans-serif;font-size:1rem;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--ink);}
+.nav-links{margin-left:auto;display:flex;gap:.5rem;}
+.nav-link{font-family:'Barlow Condensed',sans-serif;font-size:.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#53636b;background:#fff;border:1px solid rgba(16,24,32,.08);border-radius:999px;text-decoration:none;padding:.4rem .9rem;transition:all .2s;}
+.nav-link:hover{color:var(--ink);background:var(--gdl);border-color:var(--gdl);}
+.wrap{max-width:1040px;margin:0 auto;padding:2rem 1.2rem 3.5rem;}
+.page-title{font-family:'Barlow Condensed',sans-serif;font-size:clamp(2.2rem,5vw,3.4rem);font-weight:800;text-transform:uppercase;line-height:.95;letter-spacing:-.5px;margin-bottom:.5rem;}
+.page-title em{font-style:italic;color:var(--g);font-weight:300;}
+.page-sub{font-size:.88rem;color:var(--sm);font-weight:400;margin-bottom:1.4rem;line-height:1.7;}
+
+.card{background:rgba(255,255,255,.82);border:1px solid rgba(16,24,32,.08);border-radius:20px;box-shadow:0 14px 34px rgba(43,111,135,.07);overflow:hidden;}
+
+/* 스텝 바 */
+.steps{display:flex;gap:.3rem;margin-bottom:1.4rem;flex-wrap:wrap;}
+.step-pill{font-family:'Barlow Condensed',sans-serif;font-size:.7rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:.45rem .85rem;border-radius:999px;border:1px solid rgba(16,24,32,.1);background:#fff;color:var(--sm2);cursor:default;display:flex;align-items:center;gap:.35rem;}
+.step-pill .n{display:inline-flex;align-items:center;justify-content:center;width:1.1rem;height:1.1rem;border-radius:50%;background:rgba(16,24,32,.07);font-size:.62rem;}
+.step-pill.done{color:var(--g);border-color:rgba(43,111,135,.3);cursor:pointer;}
+.step-pill.done .n{background:rgba(43,111,135,.12);}
+.step-pill.active{color:#fff;background:var(--g);border-color:var(--g);}
+.step-pill.active .n{background:rgba(255,255,255,.22);}
+
+/* 정보 요약 */
+.info-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin-bottom:1.4rem;}
+.info-card{background:rgba(255,255,255,.82);border:1px solid rgba(16,24,32,.08);border-radius:16px;padding:1rem 1.1rem;}
+.info-k{font-family:'Barlow Condensed',sans-serif;font-size:.62rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--sm2);}
+.info-v{font-size:.95rem;font-weight:700;margin-top:.25rem;}
+.info-s{font-size:.7rem;color:var(--sm);margin-top:.1rem;}
+
+/* 하단 내비 버튼 */
+.stepnav{display:flex;gap:.6rem;margin-top:1.2rem;flex-wrap:wrap;}
+.btn{font-family:'Barlow Condensed',sans-serif;font-size:.76rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;border-radius:999px;padding:.6rem 1.4rem;cursor:pointer;transition:all .2s;border:1px solid transparent;}
+.btn-next{color:#fff;background:var(--g);border-color:var(--g);margin-left:auto;}
+.btn-next:hover{background:var(--g2);}
+.btn-prev{color:#53636b;background:#fff;border-color:rgba(16,24,32,.12);}
+.btn-prev:hover{color:var(--ink);border-color:rgba(16,24,32,.3);}
+.btn-ghost{color:var(--g);background:#fff;border-color:rgba(43,111,135,.3);}
+.btn-ghost:hover{background:rgba(43,111,135,.07);}
+
+/* 설정 */
+.setup{padding:1.2rem 1.3rem;}
+.setup-title{font-family:'Barlow Condensed',sans-serif;font-size:.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--g);margin-bottom:.7rem;}
+.setup-row{display:flex;flex-wrap:wrap;gap:.9rem;align-items:flex-end;}
+.setup-item label{display:block;font-size:.62rem;color:var(--sm2);margin-bottom:.25rem;letter-spacing:1px;}
+.setup-item select{border:1px solid rgba(16,24,32,.12);border-radius:999px;background:#fff;padding:.42rem .9rem;font-family:inherit;font-size:.8rem;color:var(--ink);outline:none;cursor:pointer;}
+.setup-note{font-size:.68rem;color:var(--sm2);margin-top:.7rem;line-height:1.6;}
+
+/* 방식 */
+.rules{padding:1.1rem 1.3rem;margin-bottom:1rem;}
+.rules-title{font-family:'Barlow Condensed',sans-serif;font-size:.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--g);margin-bottom:.5rem;}
+.rules li{font-size:.8rem;color:var(--ink2);line-height:1.8;margin-left:1.1rem;}
+
+/* 팀 스코어 보드 */
+.board{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:1rem;padding:1.2rem 1.4rem;margin-bottom:1rem;}
+.board-team{text-align:center;}
+.board-name{font-family:'Barlow Condensed',sans-serif;font-size:1.05rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;}
+.board-name.ta{color:var(--teamA);} .board-name.tb{color:var(--teamB);}
+.board-pts{font-family:'Barlow Condensed',sans-serif;font-size:2.6rem;font-weight:900;line-height:1;margin-top:.15rem;}
+.board-sub{font-size:.68rem;color:var(--sm2);margin-top:.2rem;}
+.board-mid{font-family:'Barlow Condensed',sans-serif;font-size:.7rem;font-weight:700;letter-spacing:2px;color:var(--sm2);text-transform:uppercase;text-align:center;}
+.board-lead{font-size:.72rem;font-weight:700;color:var(--gd);margin-top:.3rem;text-align:center;}
+
+/* 번호 배정 */
+.assign{margin-bottom:1rem;}
+.assign-body{padding:1.1rem 1.3rem;}
+.assign-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+.assign-col-title{font-family:'Barlow Condensed',sans-serif;font-size:.68rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;margin-bottom:.5rem;}
+.assign-row{display:flex;align-items:center;gap:.5rem;margin-bottom:.4rem;}
+.assign-label{flex:0 0 2.6rem;font-size:.74rem;font-weight:700;text-align:center;padding:.2rem 0;border-radius:6px;}
+.assign-label.f{background:var(--fbg);color:var(--female);} .assign-label.m{background:var(--mbg);color:var(--male);}
+.assign-row input{flex:1;min-width:0;border:1px solid rgba(16,24,32,.12);border-radius:8px;padding:.38rem .6rem;font-family:inherit;font-size:.8rem;outline:none;background:#fff;}
+.assign-row input:focus{border-color:var(--g3);}
+
+/* 라운드 */
+.round{margin-bottom:1rem;}
+.round-head{display:flex;align-items:baseline;gap:.7rem;padding:.9rem 1.3rem .4rem;}
+.round-no{font-family:'Barlow Condensed',sans-serif;font-size:1.05rem;font-weight:900;color:var(--g);}
+.round-time{font-family:'Barlow Condensed',sans-serif;font-size:.78rem;font-weight:700;color:var(--ink2);letter-spacing:1px;}
+.round-rest{margin-left:auto;font-size:.68rem;color:var(--sm2);}
+.m-row{display:grid;grid-template-columns:3.2rem 3rem 1fr auto 1fr;align-items:center;gap:.5rem;padding:.55rem 1.3rem;border-top:1px solid rgba(16,24,32,.05);}
+.m-row.noscore{grid-template-columns:3.2rem 3rem 1fr auto 1fr;}
+.m-court{font-family:'Barlow Condensed',sans-serif;font-size:.66rem;font-weight:700;letter-spacing:1px;color:var(--sm2);text-transform:uppercase;}
+.fmt-badge{font-size:.62rem;font-weight:700;padding:.18rem 0;border-radius:4px;text-align:center;}
+.fb-mixed{background:#eef2e4;color:#5c7a3f;} .fb-womens{background:var(--fbg);color:var(--female);} .fb-mens{background:var(--mbg);color:var(--male);}
+.m-team{display:flex;flex-wrap:wrap;gap:.25rem;}
+.m-team.right{justify-content:flex-end;}
+.chip{font-size:.72rem;font-weight:600;padding:.16rem .5rem;border-radius:4px;white-space:nowrap;}
+.chip.f{background:var(--fbg);color:var(--female);} .chip.m{background:var(--mbg);color:var(--male);}
+.m-score{display:flex;align-items:center;gap:.2rem;}
+.m-score input{width:2.1rem;text-align:center;border:1px solid rgba(16,24,32,.12);border-radius:8px;padding:.3rem .1rem;font-family:'Barlow Condensed',sans-serif;font-size:.95rem;font-weight:700;outline:none;background:#fff;-moz-appearance:textfield;}
+.m-score input::-webkit-outer-spin-button,.m-score input::-webkit-inner-spin-button{-webkit-appearance:none;}
+.m-score input:focus{border-color:var(--g3);}
+.m-vs{font-family:'Barlow Condensed',sans-serif;font-size:.68rem;font-weight:700;color:var(--sm2);letter-spacing:1px;}
+.m-sep{color:var(--sm2);font-size:.8rem;}
+.m-row.won-a{background:rgba(43,111,135,.05);} .m-row.won-b{background:rgba(176,86,47,.06);}
+
+/* 결과 */
+.winner{padding:1.6rem 1.4rem;text-align:center;margin-bottom:1rem;}
+.winner-tag{font-family:'Barlow Condensed',sans-serif;font-size:.68rem;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:var(--sm2);}
+.winner-name{font-family:'Barlow Condensed',sans-serif;font-size:2.2rem;font-weight:900;text-transform:uppercase;margin-top:.3rem;}
+.winner-sub{font-size:.78rem;color:var(--sm);margin-top:.3rem;}
+.pstats{padding:1rem 1.3rem;margin-bottom:1rem;}
+.pstats table{width:100%;border-collapse:collapse;margin-top:.5rem;}
+.pstats th{font-family:'Barlow Condensed',sans-serif;font-size:.6rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--sm2);text-align:left;padding:.3rem .4rem;border-bottom:1px solid rgba(16,24,32,.08);}
+.pstats td{font-size:.76rem;color:var(--ink2);padding:.3rem .4rem;border-bottom:1px solid rgba(16,24,32,.04);}
+.pstats p{font-size:.72rem;color:var(--sm);line-height:1.7;margin-top:.6rem;}
+.progress-note{font-size:.72rem;color:var(--sm2);margin-bottom:.8rem;}
+
+.step-panel{display:none;}
+.step-panel.active{display:block;}
+
+@media(max-width:640px){
+  .wrap{padding:1.4rem .8rem 3rem;}
+  #nav{padding:0 .8rem;gap:.6rem;height:52px;}
+  .nav-title{font-size:.8rem;letter-spacing:2px;}
+  .nav-link{font-size:.58rem;padding:.3rem .55rem;letter-spacing:1px;}
+  .info-grid{grid-template-columns:1fr 1fr;gap:.5rem;}
+  .board{padding:1rem;gap:.5rem;}
+  .board-pts{font-size:2rem;}
+  .assign-grid{grid-template-columns:1fr;}
+  .m-row,.m-row.noscore{grid-template-columns:2.6rem 1fr auto 1fr;padding:.55rem .8rem;}
+  .m-court{font-size:.6rem;}
+  .fmt-badge{display:none;}
+  .chip{font-size:.66rem;padding:.14rem .4rem;}
+  .m-score input{width:1.9rem;font-size:.88rem;}
+  .round-head{padding:.8rem .8rem .3rem;}
+  .step-pill{font-size:.6rem;padding:.35rem .6rem;letter-spacing:1px;}
+  .btn{font-size:.68rem;padding:.5rem 1rem;}
+}
+</style>
+</head>
+<body>
+<nav id="nav">
+  <a class="nav-back" href="index.html">홈</a>
+  <img src="images/logo-emblem.jpg" alt="" style="width:32px;height:32px;border-radius:50%;background:#fff;flex:0 0 auto;">
+  <div class="nav-title">팀 대항전</div>
+  <div class="nav-links">
+    <a class="nav-link" href="schedule.html">시합일정</a>
+    <a class="nav-link" href="results.html">경기결과</a>
+    <a class="nav-link" href="ranking.html">랭킹</a>
+  </div>
+</nav>
+
+<div class="wrap">
+  <div class="page-title">Down <em>vs</em> Acha</div>
+  <p class="page-sub">다운더 - 아차 팀 대항전 · 2026.12.13 (일) 11:00–14:00 · 현장에서 사다리타기/추첨으로 번호를 뽑고, 대진표의 내 번호 자리에서 경기합니다.</p>
+
+  <div class="steps" id="stepBar"></div>
+
+  <div class="info-grid">
+    <div class="info-card"><div class="info-k">Date</div><div class="info-v">2026.12.13 (일)</div><div class="info-s">December 13</div></div>
+    <div class="info-card"><div class="info-k">Time</div><div class="info-v">11:00 – 14:00</div><div class="info-s" id="infoTime"></div></div>
+    <div class="info-card"><div class="info-k">Courts</div><div class="info-v" id="infoCourt"></div><div class="info-s" id="infoCourtSub"></div></div>
+    <div class="info-card"><div class="info-k">Squad</div><div class="info-v" id="infoSquad"></div><div class="info-s" id="infoSquadSub"></div></div>
+  </div>
+
+  <!-- 1단계: 인원 확정 -->
+  <div class="step-panel" id="panel1">
+    <div class="card setup">
+      <div class="setup-title">1단계 · 인원 확정</div>
+      <div class="setup-row">
+        <div class="setup-item"><label>팀당 여자</label><select id="cfgW"></select></div>
+        <div class="setup-item"><label>팀당 남자</label><select id="cfgM"></select></div>
+        <div class="setup-item"><label>코트</label><select id="cfgC"></select></div>
+        <div class="setup-item"><label>라운드</label><select id="cfgR"></select></div>
+      </div>
+      <div class="setup-note">기본은 팀당 여4·남3, 코트 3면, 7라운드(라운드당 25분). 현장 인원이 다르면 여기서 조정한 뒤 대진을 생성하세요.</div>
+    </div>
+    <div class="stepnav">
+      <button class="btn btn-next" onclick="makeSchedule()">대진 생성 →</button>
+    </div>
+  </div>
+
+  <!-- 2단계: 대진 생성(미리보기) -->
+  <div class="step-panel" id="panel2">
+    <div class="card rules">
+      <div class="rules-title">2단계 · 대진 확인</div>
+      <ul id="rulesList"></ul>
+    </div>
+    <div id="roundsPreview"></div>
+    <div class="card pstats">
+      <div class="rules-title">개인별 경기 수</div>
+      <div id="pstatsPreview"></div>
+    </div>
+    <div class="stepnav">
+      <button class="btn btn-prev" onclick="gotoStep(1)">← 인원 수정</button>
+      <button class="btn btn-ghost" onclick="makeSchedule(true)">↻ 다시 생성</button>
+      <button class="btn btn-next" onclick="gotoStep(3)">번호 추첨으로 →</button>
+    </div>
+  </div>
+
+  <!-- 3단계: 번호 추첨 -->
+  <div class="step-panel" id="panel3">
+    <div class="card assign">
+      <div class="assign-body">
+        <div class="rules-title" style="margin-bottom:.7rem;">3단계 · 번호 추첨 — 뽑은 번호에 이름 입력</div>
+        <div class="assign-grid">
+          <div>
+            <div class="assign-col-title" style="color:var(--teamA);">다운더</div>
+            <div id="colA"></div>
+          </div>
+          <div>
+            <div class="assign-col-title" style="color:var(--teamB);">아차</div>
+            <div id="colB"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="roundsNamed"></div>
+    <div class="stepnav">
+      <button class="btn btn-prev" onclick="gotoStep(2)">← 대진으로</button>
+      <button class="btn btn-next" onclick="gotoStep(4)">경기 기록으로 →</button>
+    </div>
+  </div>
+
+  <!-- 4단계: 경기 기록 -->
+  <div class="step-panel" id="panel4">
+    <div class="card board">
+      <div class="board-team">
+        <div class="board-name ta">다운더</div>
+        <div class="board-pts" id="ptsA" style="color:var(--teamA);">0</div>
+        <div class="board-sub" id="recA"></div>
+      </div>
+      <div class="board-mid">Team<br>Points<div class="board-lead" id="leadTxt"></div></div>
+      <div class="board-team">
+        <div class="board-name tb">아차</div>
+        <div class="board-pts" id="ptsB" style="color:var(--teamB);">0</div>
+        <div class="board-sub" id="recB"></div>
+      </div>
+    </div>
+    <div class="progress-note" id="progressNote"></div>
+    <div id="roundsScore"></div>
+    <div class="stepnav">
+      <button class="btn btn-prev" onclick="gotoStep(3)">← 추첨으로</button>
+      <button class="btn btn-next" onclick="gotoStep(5)">경기 결과 →</button>
+    </div>
+  </div>
+
+  <!-- 5단계: 경기 결과 -->
+  <div class="step-panel" id="panel5">
+    <div class="card winner" id="winnerCard"></div>
+    <div class="card board">
+      <div class="board-team">
+        <div class="board-name ta">다운더</div>
+        <div class="board-pts" id="ptsA5" style="color:var(--teamA);">0</div>
+        <div class="board-sub" id="recA5"></div>
+      </div>
+      <div class="board-mid">Final<div class="board-lead" id="leadTxt5"></div></div>
+      <div class="board-team">
+        <div class="board-name tb">아차</div>
+        <div class="board-pts" id="ptsB5" style="color:var(--teamB);">0</div>
+        <div class="board-sub" id="recB5"></div>
+      </div>
+    </div>
+    <div class="card pstats">
+      <div class="rules-title">개인별 성적</div>
+      <div id="pstatsFinal"></div>
+      <p>기록은 이 기기에만 저장됩니다.</p>
+    </div>
+    <div class="stepnav">
+      <button class="btn btn-prev" onclick="gotoStep(4)">← 기록 수정</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ─────────────────────────────────────────────
+// 기본 대진 (여4·남3·코트3·7라운드) — 수작업 설계·검증:
+// 전원 6경기·휴식 1회, 같은 팀 모든 2인 조합과 정확히 1번씩 파트너,
+// 상대 페어 중복 0, 혼복12·여복6·남복3 (혼복:여복=2:1)
+// a = 다운더 페어, b = 아차 페어
+// ─────────────────────────────────────────────
+const DEFAULT_ROUNDS = [
+  { no:1, time:'11:00', rest:['남1'], matches:[
+    { fmt:'mixed',  a:['남2','여2'], b:['남3','여2'] },
+    { fmt:'mixed',  a:['남3','여3'], b:['남2','여4'] },
+    { fmt:'womens', a:['여1','여4'], b:['여1','여3'] } ]},
+  { no:2, time:'11:25', rest:['여1'], matches:[
+    { fmt:'mens',   a:['남1','남2'], b:['남1','남2'] },
+    { fmt:'mixed',  a:['남3','여2'], b:['남3','여3'] },
+    { fmt:'womens', a:['여3','여4'], b:['여2','여4'] } ]},
+  { no:3, time:'11:50', rest:['남2'], matches:[
+    { fmt:'mixed',  a:['남1','여1'], b:['남3','여4'] },
+    { fmt:'mixed',  a:['남3','여4'], b:['남1','여1'] },
+    { fmt:'womens', a:['여2','여3'], b:['여2','여3'] } ]},
+  { no:4, time:'12:15', rest:['여2'], matches:[
+    { fmt:'mens',   a:['남1','남3'], b:['남1','남3'] },
+    { fmt:'mixed',  a:['남2','여4'], b:['남2','여1'] },
+    { fmt:'womens', a:['여1','여3'], b:['여3','여4'] } ]},
+  { no:5, time:'12:40', rest:['남3'], matches:[
+    { fmt:'mixed',  a:['남1','여3'], b:['남2','여3'] },
+    { fmt:'mixed',  a:['남2','여1'], b:['남1','여4'] },
+    { fmt:'womens', a:['여2','여4'], b:['여1','여2'] } ]},
+  { no:6, time:'13:05', rest:['여3'], matches:[
+    { fmt:'mens',   a:['남2','남3'], b:['남2','남3'] },
+    { fmt:'mixed',  a:['남1','여4'], b:['남1','여2'] },
+    { fmt:'womens', a:['여1','여2'], b:['여1','여4'] } ]},
+  { no:7, time:'13:30', rest:['여4'], matches:[
+    { fmt:'mixed',  a:['남1','여2'], b:['남1','여3'] },
+    { fmt:'mixed',  a:['남2','여3'], b:['남3','여1'] },
+    { fmt:'mixed',  a:['남3','여1'], b:['남2','여2'] } ]},
+];
+const DEFAULT_CFG = { W:4, M:3, C:3, R:7 };
+const TEAM_A = '다운더', TEAM_B = '아차';
+const STEPS = ['인원 확정','대진 생성','번호 추첨','경기 기록','경기 결과'];
+const FMT_LABEL = { mixed:'혼복', womens:'여복', mens:'남복' };
+const LS = 'dtl_teammatch_20261213';
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ── PWA 안전 확인창/알림 (설치형 웹앱에서는 confirm/alert 미동작 — api.js와 동일 패턴) ──
+function uiConfirm(message) {
+  return new Promise(resolve => {
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(16,24,32,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:1rem;';
+    ov.innerHTML = `<div style="background:#fff;border-radius:16px;padding:1.3rem 1.4rem;max-width:340px;width:100%;box-shadow:0 24px 60px rgba(16,24,32,.28);">
+      <div style="font-size:.92rem;color:#101820;line-height:1.65;white-space:pre-line;">${esc(message)}</div>
+      <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1.15rem;">
+        <button data-r="0" style="font-size:.78rem;font-weight:700;padding:.5rem 1.1rem;border-radius:999px;border:1px solid rgba(16,24,32,.15);background:#fff;cursor:pointer;">취소</button>
+        <button data-r="1" style="font-size:.78rem;font-weight:700;padding:.5rem 1.1rem;border-radius:999px;border:none;background:#101820;color:#fff;cursor:pointer;">확인</button>
+      </div></div>`;
+    ov.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (b) { ov.remove(); resolve(b.dataset.r === '1'); }
+      else if (e.target === ov) { ov.remove(); resolve(false); }
+    });
+    document.body.appendChild(ov);
+  });
+}
+function uiAlert(message) {
+  const t = document.createElement('div');
+  t.style.cssText = 'position:fixed;bottom:1.4rem;left:50%;transform:translateX(-50%);z-index:9999;background:#101820;color:#fff;font-size:.82rem;padding:.6rem 1.1rem;border-radius:999px;max-width:88vw;box-shadow:0 10px 30px rgba(16,24,32,.3);white-space:pre-line;text-align:center;';
+  t.textContent = String(message);
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e) { return d; } };
+const save = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} };
+const pad2 = n => String(n).padStart(2,'0');
+
+let names  = load(LS + '_names', {});
+let scores = load(LS + '_scores', {});
+let state  = load(LS + '_sched', null) || { cfg: {...DEFAULT_CFG}, rounds: DEFAULT_ROUNDS, isDefault: true };
+let step   = load(LS + '_step', 1);
+
+// ─────────────────────────────────────────────
+// 대진 생성기 — 임의 인원(팀당 여W·남M)·코트·라운드
+// ─────────────────────────────────────────────
+function slotList(W, M) {
+  const s = [];
+  for (let i = 1; i <= W; i++) s.push('여' + i);
+  for (let i = 1; i <= M; i++) s.push('남' + i);
+  return s;
+}
+function shuffled(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// 휴식 로테이션: 여/남 번갈아 순서의 큐를 돌려 연속 휴식 없이 고르게 쉼
+function buildRestPlan(W, M, R, restPerRound) {
+  const order = [];
+  const big = W >= M ? '여' : '남', small = W >= M ? '남' : '여';
+  const bigN = Math.max(W, M), smallN = Math.min(W, M);
+  let bi = 1, si = 1;
+  while (bi <= bigN || si <= smallN) {
+    if (si <= smallN) order.push(small + si++);
+    if (bi <= bigN) order.push(big + bi++);
+  }
+  const plan = []; let p = 0;
+  for (let r = 0; r < R; r++) {
+    const rest = [];
+    for (let k = 0; k < restPerRound; k++) { rest.push(order[p % order.length]); p++; }
+    plan.push(rest);
+  }
+  return plan;
+}
+
+// 라운드별 포맷 결정: 혼복 최대 기조 + 전체 혼복:여복 ≈ 2:1
+function planFormats(restPlan, W, M) {
+  let totX = 0, totW = 0;
+  return restPlan.map(rest => {
+    const wRest = rest.filter(s => s[0] === '여').length;
+    const mRest = rest.length - wRest;
+    const Wp = W - wRest, Mp = M - mRest;
+    const maxX = Math.min(Wp, Mp), parity = ((Wp % 2) + 2) % 2;
+    let best = null, bestCost = Infinity;
+    for (let x = parity; x <= maxX; x += 2) {
+      const w = (Wp - x) / 2, m = (Mp - x) / 2;
+      const ratioPen = Math.abs((totX + x) - 2 * (totW + w));
+      const cost = ratioPen * 2 - x * 3;
+      if (cost < bestCost) { bestCost = cost; best = { x, w, m }; }
+    }
+    if (!best) best = { x:0, w:Math.floor(Wp/2), m:Math.floor(Mp/2) };
+    totX += best.x; totW += best.w;
+    return best;
+  });
+}
+
+// 한 팀의 페어 배정 — 랜덤 재시작으로 파트너 중복·혼복 쏠림 최소화
+function genTeamPairs(restPlan, fmtPlan, W, M, tries) {
+  const womenAll = [], menAll = [];
+  for (let i = 1; i <= W; i++) womenAll.push('여' + i);
+  for (let i = 1; i <= M; i++) menAll.push('남' + i);
+  let best = null, bestCost = Infinity;
+  for (let t = 0; t < tries; t++) {
+    const used = new Set();
+    const mixCnt = {};
+    const rounds = [];
+    let cost = 0;
+    for (let r = 0; r < restPlan.length; r++) {
+      const rest = new Set(restPlan[r]);
+      let pw = shuffled(womenAll.filter(s => !rest.has(s)));
+      let pm = shuffled(menAll.filter(s => !rest.has(s)));
+      const { x, w, m } = fmtPlan[r];
+      pw.sort((a, b) => (mixCnt[a] || 0) - (mixCnt[b] || 0) + Math.random() - .5);
+      pm.sort((a, b) => (mixCnt[a] || 0) - (mixCnt[b] || 0) + Math.random() - .5);
+      const matches = [];
+      for (let i = 0; i < x; i++) {
+        const wp = pw.shift(), mp = pm.shift();
+        const key = wp + '|' + mp;
+        if (used.has(key)) cost += 10; used.add(key);
+        mixCnt[wp] = (mixCnt[wp] || 0) + 1; mixCnt[mp] = (mixCnt[mp] || 0) + 1;
+        matches.push({ fmt: 'mixed', p: [mp, wp] });
+      }
+      pw = shuffled(pw); pm = shuffled(pm);
+      for (let i = 0; i < w; i++) {
+        const a = pw.shift(), b = pw.shift(), key = [a, b].sort().join('|');
+        if (used.has(key)) cost += 10; used.add(key);
+        matches.push({ fmt: 'womens', p: [a, b] });
+      }
+      for (let i = 0; i < m; i++) {
+        const a = pm.shift(), b = pm.shift(), key = [a, b].sort().join('|');
+        if (used.has(key)) cost += 10; used.add(key);
+        matches.push({ fmt: 'mens', p: [a, b] });
+      }
+      rounds.push(matches);
+    }
+    const vals = Object.values(mixCnt);
+    if (vals.length) {
+      const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+      cost += vals.reduce((a, v) => a + Math.abs(v - mean), 0);
+    }
+    if (cost < bestCost) { bestCost = cost; best = rounds; if (cost === 0) break; }
+  }
+  return best;
+}
+
+// A/B 페어를 라운드·포맷별로 맞대결 배정 — 같은 번호 맞대결·재대결 최소화
+function permutations(arr) {
+  if (arr.length <= 1) return [[...arr]];
+  const out = [];
+  arr.forEach((v, i) => permutations(arr.slice(0, i).concat(arr.slice(i + 1))).forEach(p => out.push([v, ...p])));
+  return out;
+}
+function pairUp(roundsA, roundsB, restPlan, roundMin) {
+  const met = new Set();
+  const out = [];
+  for (let r = 0; r < roundsA.length; r++) {
+    const matches = [];
+    ['mixed', 'womens', 'mens'].forEach(fmt => {
+      const la = roundsA[r].filter(m => m.fmt === fmt);
+      const lb = roundsB[r].filter(m => m.fmt === fmt);
+      if (!la.length) return;
+      const perms = permutations(lb.map((_, i) => i));
+      let bestPerm = perms[0], bestCost = Infinity;
+      for (const perm of perms) {
+        let c = 0;
+        la.forEach((ma, i) => {
+          const mb = lb[perm[i]];
+          if (met.has(ma.p.join(',') + '|' + mb.p.join(','))) c += 10;
+          ma.p.forEach(s => { if (mb.p.includes(s)) c += 1; });
+        });
+        if (c < bestCost) { bestCost = c; bestPerm = perm; }
+      }
+      la.forEach((ma, i) => {
+        const mb = lb[bestPerm[i]];
+        met.add(ma.p.join(',') + '|' + mb.p.join(','));
+        matches.push({ fmt, a: ma.p, b: mb.p });
+      });
+    });
+    const t = 11 * 60 + r * roundMin;
+    out.push({ no: r + 1, time: pad2(Math.floor(t / 60)) + ':' + pad2(t % 60), rest: restPlan[r], matches });
+  }
+  return out;
+}
+
+function generateSchedule(W, M, C, R) {
+  const N = W + M;
+  const perRound = Math.min(C, Math.floor(N / 2));
+  const restPerRound = N - perRound * 2;
+  const restPlan = buildRestPlan(W, M, R, restPerRound);
+  const fmtPlan = planFormats(restPlan, W, M);
+  const a = genTeamPairs(restPlan, fmtPlan, W, M, 600);
+  const b = genTeamPairs(restPlan, fmtPlan, W, M, 600);
+  return pairUp(a, b, restPlan, Math.floor(180 / R));
+}
+
+// ─────────────────────────────────────────────
+// 스텝 전환
+// ─────────────────────────────────────────────
+function hasNames()  { return Object.values(names).some(v => (v || '').trim()); }
+function hasScores() { return Object.values(scores).some(sc => sc && (sc[0] !== '' || sc[1] !== '')); }
+
+async function gotoStep(n) {
+  // 뒤로 갈 때: 명단·점수가 들어가 있으면 한 번 더 확인
+  if (n < step) {
+    if (n <= 2 && (hasNames() || hasScores())) {
+      const what = hasScores() ? (hasNames() ? '선수 명단과 점수가' : '점수가') : '선수 명단이';
+      const ok = await uiConfirm(`${what} 이미 입력되어 있습니다.\n이전 단계로 돌아가 대진을 다시 만들면 점수는 초기화됩니다.\n돌아갈까요?`);
+      if (!ok) return;
+    } else if (n === 3 && hasScores()) {
+      const ok = await uiConfirm('점수가 기록되어 있습니다.\n번호 추첨 단계로 돌아갈까요? (기록은 유지됩니다)');
+      if (!ok) return;
+    }
+  }
+  step = n;
+  save(LS + '_step', step);
+  renderAll();
+  window.scrollTo({ top: 0 });
+}
+async function makeSchedule(regen) {
+  const W = +document.getElementById('cfgW').value;
+  const M = +document.getElementById('cfgM').value;
+  const C = +document.getElementById('cfgC').value;
+  const R = +document.getElementById('cfgR').value;
+  if (W + M < 4 || (W < 2 && M < 2)) { uiAlert('복식 경기를 짤 수 없는 인원입니다. (최소 4명, 한쪽 성별 2명 이상)'); return; }
+  if (hasScores() && !(await uiConfirm('대진을 새로 만들면 입력된 점수가 초기화됩니다. 계속할까요?'))) return;
+  scores = {}; save(LS + '_scores', scores);
+  const isDefault = W === DEFAULT_CFG.W && M === DEFAULT_CFG.M && C === DEFAULT_CFG.C && R === DEFAULT_CFG.R;
+  state = {
+    cfg: { W, M, C, R },
+    rounds: (isDefault && !regen) ? DEFAULT_ROUNDS : (isDefault && regen) ? DEFAULT_ROUNDS : generateSchedule(W, M, C, R),
+    isDefault,
+  };
+  save(LS + '_sched', state);
+  gotoStep(2);
+}
+
+// ─────────────────────────────────────────────
+// 렌더링
+// ─────────────────────────────────────────────
+const disp = (team, slot) => { const n = (names[team + '_' + slot] || '').trim(); return n || slot; };
+const chip = (team, slot) => `<span class="chip ${slot[0]==='여'?'f':'m'}">${esc(disp(team, slot))}</span>`;
+
+function renderStepBar() {
+  document.getElementById('stepBar').innerHTML = STEPS.map((s, i) => {
+    const n = i + 1;
+    const cls = n === step ? 'active' : (n < step ? 'done' : '');
+    const click = n < step ? `onclick="gotoStep(${n})"` : '';
+    return `<div class="step-pill ${cls}" ${click}><span class="n">${n}</span>${s}</div>`;
+  }).join('');
+  for (let i = 1; i <= 5; i++) document.getElementById('panel' + i).classList.toggle('active', i === step);
+}
+
+function fillSelect(id, from, to, cur, suffix) {
+  const el = document.getElementById(id);
+  el.innerHTML = '';
+  for (let v = from; v <= to; v++) el.innerHTML += `<option value="${v}" ${v===cur?'selected':''}>${v}${suffix||''}</option>`;
+}
+function renderConfig() {
+  const { W, M, C, R } = state.cfg;
+  fillSelect('cfgW', 0, 8, W, '명'); fillSelect('cfgM', 0, 8, M, '명');
+  fillSelect('cfgC', 1, 4, C, '면'); fillSelect('cfgR', 4, 10, R, '');
+  const roundMin = Math.floor(180 / R);
+  document.getElementById('infoTime').textContent = `라운드당 ${roundMin}분 · ${R}라운드`;
+  const perRound = state.rounds[0] ? state.rounds[0].matches.length : C;
+  document.getElementById('infoCourt').textContent = perRound + '면';
+  document.getElementById('infoCourtSub').textContent = `라운드마다 ${perRound}경기 동시 진행`;
+  document.getElementById('infoSquad').textContent = `팀당 여${W} · 남${M}`;
+  document.getElementById('infoSquadSub').textContent = `${TEAM_A} ${W+M}명 vs ${TEAM_B} ${W+M}명`;
+}
+
+function renderRules() {
+  const tot = { mixed:0, womens:0, mens:0 };
+  state.rounds.forEach(r => r.matches.forEach(m => tot[m.fmt]++));
+  const total = tot.mixed + tot.womens + tot.mens;
+  const cnt = {};
+  state.rounds.forEach(r => r.matches.forEach(m => m.a.forEach(s => cnt[s] = (cnt[s]||0)+1)));
+  const games = Object.values(cnt);
+  const mn = games.length ? Math.min(...games) : 0, mx = games.length ? Math.max(...games) : 0;
+  document.getElementById('rulesList').innerHTML = [
+    `총 ${total}경기 — 혼복 ${tot.mixed} · 여복 ${tot.womens} · 남복 ${tot.mens}`,
+    mn === mx ? `전원 똑같이 ${mn}경기씩, 연속 휴식 없음` : `1인당 ${mn}–${mx}경기, 연속 휴식 없음 (아래 표 참고)`,
+    state.isDefault ? '같은 팀 파트너는 겹치지 않음 — 모든 조합과 정확히 1번씩 호흡' : '같은 팀 파트너 중복 최소화',
+    state.isDefault ? '상대 페어 중복 없음' : '상대 페어 중복 최소화',
+    '팀 승점: 승 3점 · 무 1점 · 패 0점, 동점 시 득실차',
+  ].map(s => `<li>${s}</li>`).join('');
+}
+
+function roundsHTML(withScores, withNames) {
+  return state.rounds.map(r => {
+    const rows = r.matches.map((m, i) => {
+      const key = r.no + '_' + i;
+      const sc = scores[key] || ['',''];
+      const done = sc[0] !== '' && sc[1] !== '';
+      const cls = withScores && done ? (+sc[0] > +sc[1] ? 'won-a' : (+sc[1] > +sc[0] ? 'won-b' : '')) : '';
+      const mkChip = (team, slot) => withNames ? chip(team, slot)
+        : `<span class="chip ${slot[0]==='여'?'f':'m'}">${slot}</span>`;
+      const mid = withScores
+        ? `<div class="m-score">
+            <input type="number" min="0" max="9" inputmode="numeric" value="${sc[0]}" placeholder="-" onchange="setScore('${key}',0,this.value)">
+            <span class="m-sep">:</span>
+            <input type="number" min="0" max="9" inputmode="numeric" value="${sc[1]}" placeholder="-" onchange="setScore('${key}',1,this.value)">
+          </div>`
+        : `<span class="m-vs">vs</span>`;
+      return `<div class="m-row ${withScores ? '' : 'noscore'} ${cls}">
+        <div class="m-court">코트${i+1}</div>
+        <span class="fmt-badge fb-${m.fmt}">${FMT_LABEL[m.fmt]}</span>
+        <div class="m-team right">${m.a.map(s => mkChip('A', s)).join('')}</div>
+        ${mid}
+        <div class="m-team">${m.b.map(s => mkChip('B', s)).join('')}</div>
+      </div>`;
+    }).join('');
+    const restTxt = r.rest && r.rest.length ? `휴식 · 양팀 ${r.rest.join(', ')}` : '전원 출전';
+    return `<div class="card round">
+      <div class="round-head">
+        <span class="round-no">R${r.no}</span>
+        <span class="round-time">${r.time}</span>
+        <span class="round-rest">${restTxt}</span>
+      </div>${rows}</div>`;
+  }).join('');
+}
+
+function renderAssign() {
+  const slots = slotList(state.cfg.W, state.cfg.M);
+  [['A', TEAM_A], ['B', TEAM_B]].forEach(([team]) => {
+    document.getElementById('col' + team).innerHTML = slots.map(s =>
+      `<div class="assign-row">
+        <span class="assign-label ${s[0]==='여'?'f':'m'}">${s}</span>
+        <input type="text" placeholder="이름" value="${esc(names[team+'_'+s] || '')}"
+          oninput="setName('${team}','${s}',this.value)">
+      </div>`).join('');
+  });
+}
+function setName(team, slot, v) {
+  names[team + '_' + slot] = v;
+  save(LS + '_names', names);
+  document.getElementById('roundsNamed').innerHTML = roundsHTML(false, true);
+}
+
+function setScore(key, idx, v) {
+  const sc = scores[key] || ['',''];
+  sc[idx] = v === '' ? '' : Math.max(0, Math.min(99, parseInt(v, 10) || 0));
+  scores[key] = sc;
+  save(LS + '_scores', scores);
+  document.getElementById('roundsScore').innerHTML = roundsHTML(true, true);
+  renderBoard();
+}
+
+function teamTotals() {
+  const a = { w:0, d:0, l:0, gf:0, ga:0 }, b = { w:0, d:0, l:0, gf:0, ga:0 };
+  let entered = 0;
+  Object.values(scores).forEach(sc => {
+    if (!sc || sc[0] === '' || sc[1] === '') return;
+    entered++;
+    const s1 = +sc[0], s2 = +sc[1];
+    a.gf += s1; a.ga += s2; b.gf += s2; b.ga += s1;
+    if (s1 === s2) { a.d++; b.d++; }
+    else if (s1 > s2) { a.w++; b.l++; }
+    else { b.w++; a.l++; }
+  });
+  return { a, b, pa: a.w*3 + a.d, pb: b.w*3 + b.d, entered };
+}
+function renderBoard() {
+  const { a, b, pa, pb, entered } = teamTotals();
+  const da = a.gf - a.ga, db = b.gf - b.ga;
+  const total = state.rounds.reduce((acc, r) => acc + r.matches.length, 0);
+  [['',''],['5','5']].forEach(([sfx]) => {
+    const pA = document.getElementById('ptsA' + sfx);
+    if (!pA) return;
+    pA.textContent = pa;
+    document.getElementById('ptsB' + sfx).textContent = pb;
+    document.getElementById('recA' + sfx).textContent = `${a.w}승 ${a.d}무 ${a.l}패 · 득실 ${da > 0 ? '+' : ''}${da}`;
+    document.getElementById('recB' + sfx).textContent = `${b.w}승 ${b.d}무 ${b.l}패 · 득실 ${db > 0 ? '+' : ''}${db}`;
+    const lead = document.getElementById('leadTxt' + sfx);
+    if (!entered) lead.textContent = '';
+    else if (pa > pb) lead.textContent = TEAM_A + ' 리드';
+    else if (pb > pa) lead.textContent = TEAM_B + ' 리드';
+    else lead.textContent = da === db ? '동점' : (da > db ? TEAM_A + ' 득실 우세' : TEAM_B + ' 득실 우세');
+  });
+  const note = document.getElementById('progressNote');
+  if (note) note.textContent = `${total}경기 중 ${entered}경기 입력됨`;
+}
+
+function pstatsHTML(withRecord) {
+  const slots = slotList(state.cfg.W, state.cfg.M);
+  const stat = {};
+  slots.forEach(s => stat[s] = { mixed:0, womens:0, mens:0, rest:[] });
+  state.rounds.forEach(r => {
+    r.matches.forEach(m => m.a.forEach(s => { if (stat[s]) stat[s][m.fmt]++; }));
+    (r.rest || []).forEach(s => { if (stat[s]) stat[s].rest.push('R' + r.no); });
+  });
+  if (!withRecord) {
+    const rows = slots.map(s => {
+      const st = stat[s];
+      const total = st.mixed + st.womens + st.mens;
+      const parts = [];
+      if (st.mixed) parts.push('혼' + st.mixed);
+      if (st.womens) parts.push('여' + st.womens);
+      if (st.mens) parts.push('남' + st.mens);
+      return `<tr><td><span class="chip ${s[0]==='여'?'f':'m'}">${s}</span></td>
+        <td>${total}경기</td><td>${parts.join(' · ') || '-'}</td>
+        <td>${st.rest.join(', ') || '없음'}</td></tr>`;
+    }).join('');
+    return `<table><tr><th>번호</th><th>경기</th><th>구성</th><th>휴식</th></tr>${rows}</table>`;
+  }
+  // 결과 단계: 팀별 개인 승-무-패·득실
+  const rec = {};
+  ['A','B'].forEach(t => slots.forEach(s => rec[t + '_' + s] = { w:0, d:0, l:0, gf:0, ga:0 }));
+  state.rounds.forEach(r => r.matches.forEach((m, i) => {
+    const sc = scores[r.no + '_' + i];
+    if (!sc || sc[0] === '' || sc[1] === '') return;
+    const s1 = +sc[0], s2 = +sc[1];
+    m.a.forEach(s => { const x = rec['A_' + s]; x.gf += s1; x.ga += s2; if (s1===s2) x.d++; else if (s1>s2) x.w++; else x.l++; });
+    m.b.forEach(s => { const x = rec['B_' + s]; x.gf += s2; x.ga += s1; if (s1===s2) x.d++; else if (s2>s1) x.w++; else x.l++; });
+  }));
+  const row = (t, s) => {
+    const x = rec[t + '_' + s], d = x.gf - x.ga;
+    return `<tr><td><span class="chip ${s[0]==='여'?'f':'m'}">${esc(disp(t === 'A' ? 'A' : 'B', s))}</span></td>
+      <td style="color:${t==='A'?'var(--teamA)':'var(--teamB)'};font-weight:700;">${t==='A'?TEAM_A:TEAM_B}</td>
+      <td>${x.w}승 ${x.d}무 ${x.l}패</td><td>${d > 0 ? '+' : ''}${d}</td>
+      <td>${x.w*3 + x.d}</td></tr>`;
+  };
+  const sortKey = (t, s) => { const x = rec[t + '_' + s]; return (x.w*3 + x.d) * 1000 + (x.gf - x.ga) + 500; };
+  const all = [];
+  ['A','B'].forEach(t => slots.forEach(s => all.push([t, s])));
+  all.sort((p, q) => sortKey(q[0], q[1]) - sortKey(p[0], p[1]));
+  return `<table><tr><th>선수</th><th>팀</th><th>성적</th><th>득실</th><th>승점</th></tr>${all.map(([t,s]) => row(t,s)).join('')}</table>`;
+}
+
+function renderWinner() {
+  const { a, b, pa, pb, entered } = teamTotals();
+  const el = document.getElementById('winnerCard');
+  const total = state.rounds.reduce((acc, r) => acc + r.matches.length, 0);
+  if (!entered) {
+    el.innerHTML = `<div class="winner-tag">Result</div>
+      <div class="winner-name" style="color:var(--sm2);">기록 전</div>
+      <div class="winner-sub">아직 입력된 경기가 없습니다.</div>`;
+    return;
+  }
+  const da = a.gf - a.ga, db = b.gf - b.ga;
+  let name, color, sub;
+  if (pa > pb || (pa === pb && da > db)) { name = TEAM_A; color = 'var(--teamA)'; }
+  else if (pb > pa || (pa === pb && db > da)) { name = TEAM_B; color = 'var(--teamB)'; }
+  else { name = '무승부'; color = 'var(--sm)'; }
+  sub = `승점 ${pa} : ${pb} · 득실 ${da > 0 ? '+' : ''}${da} : ${db > 0 ? '+' : ''}${db} · ${entered}/${total}경기 입력`;
+  el.innerHTML = `<div class="winner-tag">${entered < total ? 'Current Leader' : 'Winner'}</div>
+    <div class="winner-name" style="color:${color};">${name === '무승부' ? name : '🏆 ' + name}</div>
+    <div class="winner-sub">${sub}</div>`;
+}
+
+function renderAll() {
+  renderStepBar();
+  renderConfig();
+  if (step === 2) {
+    renderRules();
+    document.getElementById('roundsPreview').innerHTML = roundsHTML(false, false);
+    document.getElementById('pstatsPreview').innerHTML = pstatsHTML(false);
+  }
+  if (step === 3) {
+    renderAssign();
+    document.getElementById('roundsNamed').innerHTML = roundsHTML(false, true);
+  }
+  if (step === 4) {
+    document.getElementById('roundsScore').innerHTML = roundsHTML(true, true);
+    renderBoard();
+  }
+  if (step === 5) {
+    renderWinner();
+    renderBoard();
+    document.getElementById('pstatsFinal').innerHTML = pstatsHTML(true);
+  }
+}
+renderAll();
+</script>
+</body>
+</html>
