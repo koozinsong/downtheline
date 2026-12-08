@@ -1383,6 +1383,8 @@ async function syncDown() {
   finally { _syncing = false; }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncDown(); });
+// 화면을 켜 둔 사람도 확정/삭제가 곧 반영되도록 30초마다 확인 (Worker가 GET을 캐시하므로 부담 없음)
+setInterval(() => { if (!document.hidden) syncDown(); }, 30000);
 
 // 대진 확정: 모두에게 공유하고 편집을 잠근 뒤 경기 기록 단계로 (점수 입력은 누구나 가능)
 async function confirmBracket() {
