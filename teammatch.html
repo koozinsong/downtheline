@@ -775,9 +775,9 @@ function roundsHTML(withScores, withNames) {
         : `<span class="chip ${slot[0]==='여'?'f':'m'} t${team}">${slot}</span>`;
       const mid = withScores
         ? `<div class="m-score">
-            <input type="number" min="0" max="9" inputmode="numeric" value="${sc[0]}" placeholder="-" onchange="setScore('${key}',0,this.value)">
+            <input type="number" min="0" max="6" inputmode="numeric" value="${sc[0]}" placeholder="-" onchange="setScore('${key}',0,this.value)">
             <span class="m-sep">:</span>
-            <input type="number" min="0" max="9" inputmode="numeric" value="${sc[1]}" placeholder="-" onchange="setScore('${key}',1,this.value)">
+            <input type="number" min="0" max="6" inputmode="numeric" value="${sc[1]}" placeholder="-" onchange="setScore('${key}',1,this.value)">
           </div>`
         : `<span class="m-vs">vs</span>`;
       return `<div class="m-row ${withScores ? '' : 'noscore'} ${cls}">
@@ -883,7 +883,7 @@ async function drawTeam(team) {
 
 function setScore(key, idx, v) {
   const sc = scores[key] || ['',''];
-  sc[idx] = v === '' ? '' : Math.max(0, Math.min(99, parseInt(v, 10) || 0));
+  sc[idx] = v === '' ? '' : Math.max(0, Math.min(6, parseInt(v, 10) || 0));
   scores[key] = sc;
   save(LS + '_scores', scores);
   document.getElementById('roundsScore').innerHTML = roundsHTML(true, true);
