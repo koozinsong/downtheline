@@ -283,6 +283,7 @@ button.editctl:disabled,select.editctl:disabled{opacity:.45;cursor:not-allowed;}
     <div class="stepnav">
       <button class="btn btn-prev" onclick="gotoStep(1)">← 인원 수정</button>
       <button class="btn btn-ghost editctl" onclick="makeSchedule(true)">↻ 다시 생성</button>
+      <button class="btn btn-ghost" onclick="saveBracketImage()">🖼 이미지 저장</button>
       <button class="btn btn-next" onclick="gotoStep(3)">번호 추첨으로 →</button>
     </div>
   </div>
@@ -312,6 +313,7 @@ button.editctl:disabled,select.editctl:disabled{opacity:.45;cursor:not-allowed;}
     <div id="roundsNamed"></div>
     <div class="stepnav">
       <button class="btn btn-prev" onclick="gotoStep(2)">← 대진으로</button>
+      <button class="btn btn-ghost" onclick="saveBracketImage()">🖼 이미지 저장</button>
       <button class="btn btn-next" onclick="confirmBracket()">✓ 대진 확정 · 경기 기록으로 →</button>
     </div>
   </div>
@@ -1462,7 +1464,7 @@ setInterval(() => { if (!document.hidden) syncDown(); }, 30000);
 // ── 새 버전 자동 반영 ──
 // 설치형(홈 화면) 앱은 페이지가 며칠씩 떠 있어서 배포해도 예전 화면이 남음.
 // sw.js의 캐시 버전을 주기적으로 확인해 달라지면 캐시를 우회해 새로고침.
-const BUILD = 'dtl-v31';   // 배포할 때 sw.js의 CACHE와 같이 올릴 것
+const BUILD = 'dtl-v32';   // 배포할 때 sw.js의 CACHE와 같이 올릴 것
 let _updReloaded = false;
 async function checkUpdate() {
   try {
@@ -1518,7 +1520,26 @@ function fitText(ctx, text, maxW, px, weight, family) {
   while (size > 13 && ctx.measureText(text).width > maxW) { size--; ctx.font = `${weight} ${size}px ${family}`; }
   return size;
 }
+// 🖼 버튼: 이름이 배정돼 있으면 이름/번호 버전 중 선택해서 저장
 function saveBracketImage() {
+  if (!hasNames()) { buildBracketImage(false); return; }
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(16,24,32,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:1rem;';
+  ov.innerHTML = `<div style="background:#fff;border-radius:16px;padding:1.3rem 1.4rem;max-width:340px;width:100%;box-shadow:0 24px 60px rgba(16,24,32,.28);">
+    <div style="font-size:.92rem;color:#101820;line-height:1.6;">어떤 대진표를 저장할까요?</div>
+    <div style="display:flex;flex-direction:column;gap:.5rem;margin-top:1rem;">
+      <button data-k="n" style="font-size:.84rem;font-weight:700;padding:.7rem 1rem;border-radius:12px;border:none;background:#101820;color:#fff;cursor:pointer;">이름 대진표 (추첨 반영)</button>
+      <button data-k="s" style="font-size:.84rem;font-weight:700;padding:.7rem 1rem;border-radius:12px;border:1px solid rgba(16,24,32,.15);background:#fff;color:#101820;cursor:pointer;">번호 대진표 (여1·남1…)</button>
+      <button data-k="x" style="font-size:.78rem;font-weight:700;padding:.55rem 1rem;border-radius:12px;border:none;background:transparent;color:#8b9aa2;cursor:pointer;">취소</button>
+    </div></div>`;
+  ov.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (b) { ov.remove(); if (b.dataset.k === 'n') buildBracketImage(true); else if (b.dataset.k === 's') buildBracketImage(false); }
+    else if (e.target === ov) ov.remove();
+  });
+  document.body.appendChild(ov);
+}
+function buildBracketImage(useNames) {
   const SC = 2, W = 1080, pad = 56, mrowH = 64;
   const KR = '"Noto Sans KR",sans-serif', BC = '"Barlow Condensed","Noto Sans KR",sans-serif';
   const FMT_COLOR = { mixed: '#7c6fae', womens: '#c05c7a', mens: '#3c6fa5' };
@@ -1533,7 +1554,7 @@ function saveBracketImage() {
   ctx.fillStyle = '#101820'; ctx.font = '800 46px ' + BC;
   ctx.fillText(`${TEAM_A} vs ${TEAM_B} 팀 대항전`, pad, 86);
   ctx.font = '400 23px ' + KR; ctx.fillStyle = '#60707a';
-  ctx.fillText('2026.12.13 (일) 11:00–14:00 · 대진표', pad, 124);
+  ctx.fillText(`2026.12.13 (일) 11:00–14:00 · ${useNames ? '대진표' : '번호 대진표 — 추첨으로 내 번호를 확인하세요'}`, pad, 124);
   let lx = pad;
   ctx.font = '700 21px ' + KR;
   [[TEAM_A, '#2b6f87', 1], [TEAM_B, '#b0562f', 1], ['혼복', FMT_COLOR.mixed, 0], ['여복', FMT_COLOR.womens, 0], ['남복', FMT_COLOR.mens, 0]]
@@ -1557,8 +1578,8 @@ function saveBracketImage() {
     const restTxt = !(r.rest && r.rest.length) ? '전원 출전'
       : '휴식 ' + r.rest.map(s => {
           const a = (names['A_' + s] || '').trim(), b = (names['B_' + s] || '').trim();
-          return a || b ? `${s} (${a || '?'}·${b || '?'})` : s;
-        }).join(', ');
+          return useNames && (a || b) ? `${s} (${a || '?'}·${b || '?'})` : s;
+        }).join(', ') + (useNames ? '' : ' (양팀)');
     ctx.textAlign = 'right'; ctx.fillStyle = '#8b9aa2';
     fitText(ctx, restTxt, W - pad * 2 - 200, 19, '400', KR);
     ctx.fillText(restTxt, W - pad, y - 1);
@@ -1578,7 +1599,7 @@ function saveBracketImage() {
       // 선수 이름: 남/여 색 구분 + 팀색 밑줄
       const sideW = W / 2 - 82 - pad;
       const drawSide = (slots2, team, anchorX, alignRight, under) => {
-        const parts = slots2.map(s => ({ t: disp(team, s), f: s[0] === '여' }));
+        const parts = slots2.map(s => ({ t: useNames ? disp(team, s) : s, f: s[0] === '여' }));
         const sep = ' · ';
         let size = 24, total;
         do {
@@ -1612,7 +1633,7 @@ function saveBracketImage() {
     <img src="${url}" alt="대진표" style="max-width:min(92vw,560px);max-height:68vh;object-fit:contain;border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.4);background:#fff;">
     <div style="font-size:.74rem;color:rgba(255,255,255,.85);text-align:center;">모바일에서는 이미지를 길게 눌러 사진에 저장할 수도 있어요</div>
     <div style="display:flex;gap:.6rem;">
-      <a href="${url}" download="팀대항전_대진표_2026-12-13.png" style="font-size:.8rem;font-weight:700;padding:.55rem 1.3rem;border-radius:999px;background:#fff;color:#101820;text-decoration:none;">⬇ 다운로드</a>
+      <a href="${url}" download="팀대항전_대진표${useNames ? '' : '_번호'}_2026-12-13.png" style="font-size:.8rem;font-weight:700;padding:.55rem 1.3rem;border-radius:999px;background:#fff;color:#101820;text-decoration:none;">⬇ 다운로드</a>
       <button data-x style="font-size:.8rem;font-weight:700;padding:.55rem 1.3rem;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;cursor:pointer;">닫기</button>
     </div>`;
   ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-x]')) ov.remove(); });
