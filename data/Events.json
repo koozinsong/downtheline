@@ -21,6 +21,17 @@
     "location": "세곡 테니스코트",
     "status": "completed"
    }
+  },
+  {
+   "id": "recV2RETP7D3fhHWh",
+   "createdTime": "2026-12-08T10:14:08.053Z",
+   "fields": {
+    "id": "e3",
+    "name": "다운더 - 아차 팀 대항전",
+    "date": "2026-12-13",
+    "location": "아차산 테니스코트 (3면)",
+    "status": "upcoming"
+   }
   }
  ]
 }
