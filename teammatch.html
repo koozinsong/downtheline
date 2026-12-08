@@ -784,16 +784,6 @@ async function makeSchedule(regen) {
   let md = +document.getElementById('cfgMD').value;     // -1 = 자동
   let wd2 = wd;
   if (W + M < 4 || (W < 2 && M < 2)) { uiAlert('복식 경기를 짤 수 없는 인원입니다. (최소 4명, 한쪽 성별 2명 이상)'); return; }
-  // 1인당 경기 수 균등이 최우선 — 균등이 깨지는 설정은 확인 후에만 진행
-  {
-    const _b2 = fmtBounds(W, M, C, R);
-    const uneven = Number.isInteger(_b2.diff) && ((wd2 >= 0 && wd2 - _b2.diff < 0) || (md >= 0 && md + _b2.diff < 0));
-    if (uneven) {
-      const minEq = Math.max(0, _b2.diff);
-      const ok = await uiConfirm(`이 설정은 1인당 경기 수가 달라집니다.\n(한쪽 성별이 더 쉬게 되어 일부는 경기 수가 적어짐)\n전원 같은 경기 수를 원하면 여복 ${minEq}경기 이상으로 하세요.\n이대로 계속할까요?`);
-      if (!ok) return;
-    }
-  }
   if (hasScores() && !(await uiConfirm('대진을 새로 만들면 입력된 점수가 초기화됩니다. 계속할까요?'))) return;
   scores = {}; save(LS + '_scores', scores);
   // 기본 설정 + 여복 자동(또는 6)이면 검증된 고정 대진 사용
@@ -806,12 +796,18 @@ async function makeSchedule(regen) {
     ver: SCHED_VER,
   };
   save(LS + '_sched', state);
-  if (!isDefault && (wd2 >= 0 || md >= 0)) {
-    const got = { womens: 0, mens: 0 };
-    state.rounds.forEach(r => r.matches.forEach(m => { if (m.fmt !== 'mixed') got[m.fmt]++; }));
-    if ((wd2 >= 0 && got.womens !== wd2) || (md >= 0 && got.mens !== md)) {
-      uiAlert(`인원·코트 구조상 요청한 수를 정확히 맞출 수 없어\n여복 ${got.womens} · 남복 ${got.mens}경기로 생성했습니다.`);
-    }
+  if (!isDefault) {
+    const got = { mixed: 0, womens: 0, mens: 0 };
+    state.rounds.forEach(r => r.matches.forEach(m => got[m.fmt]++));
+    const g = {};
+    state.rounds.forEach(r => r.matches.forEach(m => m.a.forEach(x => g[x] = (g[x] || 0) + 1)));
+    const vals = Object.values(g);
+    const mn = vals.length ? Math.min(...vals) : 0, mx = vals.length ? Math.max(...vals) : 0;
+    const notes = [];
+    if ((wd2 >= 0 && got.womens !== wd2) || (md >= 0 && got.mens !== md)) notes.push('요청 수와 일부 다름');
+    if (got.mens === 0 && (wd2 >= 0 || md >= 0)) notes.push('이 구성에서는 남복이 만들어지지 않음');
+    if (mn !== mx) notes.push(`1인당 ${mn}–${mx}경기로 차이 있음`);
+    if (notes.length) uiAlert(`혼복 ${got.mixed} · 여복 ${got.womens} · 남복 ${got.mens}경기로 생성\n${notes.join(' · ')}`);
   }
   gotoStep(2);
 }
