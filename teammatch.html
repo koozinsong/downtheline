@@ -27,7 +27,7 @@ html{scroll-behavior:smooth;}
   --fx:#7c6fae;--fw:#c05c7a;--fm:#3c6fa5;
 }
 body{font-family:'Barlow','Noto Sans KR',sans-serif;color:var(--ink);
-  background:url("images/autumn-leaves.svg") right -30px top -20px / min(430px,72vw) auto no-repeat, linear-gradient(180deg,#fdfaf3 0%,#f3e7cd 100%);}
+  background:url("images/winter-snow.svg") right -30px top -20px / min(430px,72vw) auto no-repeat, linear-gradient(180deg,#fdfaf3 0%,#e3edf2 100%);}
 #nav{height:62px;background:rgba(255,255,255,.78);backdrop-filter:blur(18px);box-shadow:0 1px 0 rgba(16,24,32,.07);padding:0 1.4rem;display:flex;align-items:center;gap:1rem;position:sticky;top:0;z-index:100;}
 .nav-back{font-family:'Barlow Condensed',sans-serif;font-size:.72rem;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:#53636b;background:#fff;border:1px solid rgba(16,24,32,.08);padding:.42rem .72rem;border-radius:999px;text-decoration:none;display:flex;align-items:center;gap:.5rem;}
 .nav-back::before{content:'←';}
@@ -1464,7 +1464,7 @@ setInterval(() => { if (!document.hidden) syncDown(); }, 30000);
 // ── 새 버전 자동 반영 ──
 // 설치형(홈 화면) 앱은 페이지가 며칠씩 떠 있어서 배포해도 예전 화면이 남음.
 // sw.js의 캐시 버전을 주기적으로 확인해 달라지면 캐시를 우회해 새로고침.
-const BUILD = 'dtl-v34';   // 배포할 때 sw.js의 CACHE와 같이 올릴 것
+const BUILD = 'dtl-v35';   // 배포할 때 sw.js의 CACHE와 같이 올릴 것
 let _updReloaded = false;
 async function checkUpdate() {
   try {

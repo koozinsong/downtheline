@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 380" fill="none">
+  <!-- 눈 결정 (6각 가지) -->
+  <defs>
+    <g id="arm" stroke-linecap="round">
+      <path d="M0,0 L0,-30"/>
+      <path d="M0,-15 L-7,-22 M0,-15 L7,-22"/>
+      <path d="M0,-25 L-4,-29 M0,-25 L4,-29"/>
+    </g>
+    <g id="flake">
+      <use href="#arm"/>
+      <use href="#arm" transform="rotate(60)"/>
+      <use href="#arm" transform="rotate(120)"/>
+      <use href="#arm" transform="rotate(180)"/>
+      <use href="#arm" transform="rotate(240)"/>
+      <use href="#arm" transform="rotate(300)"/>
+    </g>
+    <g id="mini" stroke-linecap="round">
+      <path d="M0,-12 L0,12 M-10.4,-6 L10.4,6 M-10.4,6 L10.4,-6"/>
+    </g>
+  </defs>
+  <g transform="translate(430,80) rotate(12) scale(1.15)" stroke="#8fbccb" stroke-width="2.6" opacity=".85"><use href="#flake"/></g>
+  <g transform="translate(330,42) rotate(-20) scale(.8)" stroke="#a9cedd" stroke-width="2.6" opacity=".7"><use href="#flake"/></g>
+  <g transform="translate(468,200) rotate(32) scale(.95)" stroke="#9ac4d4" stroke-width="2.6" opacity=".6"><use href="#flake"/></g>
+  <g transform="translate(252,100) rotate(8) scale(.7)" stroke="#b9d8e2" stroke-width="2.8" opacity=".75"><use href="#flake"/></g>
+  <g transform="translate(392,275) rotate(-14) scale(.65)" stroke="#aecfdd" stroke-width="2.8" opacity=".6"><use href="#flake"/></g>
+  <!-- 작은 결정 -->
+  <g transform="translate(182,48) rotate(18)" stroke="#bcd9e4" stroke-width="2.4" opacity=".55"><use href="#mini"/></g>
+  <g transform="translate(478,330) rotate(-24)" stroke="#a9cedd" stroke-width="2.4" opacity=".5"><use href="#mini"/></g>
+  <g transform="translate(300,208) rotate(40)" stroke="#c6dfe8" stroke-width="2.4" opacity=".45"><use href="#mini"/></g>
+  <!-- 눈송이 점 -->
+  <g fill="#cfe3ec">
+    <circle cx="222" cy="150" r="5" opacity=".6"/>
+    <circle cx="360" cy="150" r="4" opacity=".5"/>
+    <circle cx="300" cy="55" r="4.5" opacity=".55"/>
+    <circle cx="455" cy="140" r="4" opacity=".5"/>
+    <circle cx="265" cy="255" r="4.5" opacity=".45"/>
+    <circle cx="430" cy="355" r="5" opacity=".4"/>
+    <circle cx="500" cy="55" r="4" opacity=".5"/>
+    <circle cx="350" cy="330" r="3.5" opacity=".4"/>
+  </g>
+</svg>
