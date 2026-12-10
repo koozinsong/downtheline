@@ -410,7 +410,7 @@ const DEFAULT_ROUNDS = [
     { fmt:'mixed',  a:['남2','여1'], b:['남1','여3'] },
     { fmt:'mixed',  a:['남3','여3'], b:['남2','여2'] } ]},
 ];
-function defaultRounds() { return DEFAULT_ROUNDS; }
+function defaultRounds() { return JSON.parse(JSON.stringify(DEFAULT_ROUNDS)); }   // 수동 조정이 원본을 건드리지 않게 깊은 복사
 const DEFAULT_CFG = { W:4, M:3, C:3, R:7 };
 const TEAM_A = '다운더', TEAM_B = '아차';
 const STEPS = ['인원 확정','대진 생성','번호 추첨','경기 기록','경기 결과'];
@@ -1033,21 +1033,22 @@ function stepSwap(cur) {
   if (same) { swapSel = null; rerenderRounds(); return; }   // 같은 자리 재탭 = 선택 해제
   const fail = msg => { uiAlert(msg); swapSel = q; rerenderRounds(); };
   if (p.no !== q.no) return fail('같은 라운드 안에서만 서로 바꿀 수 있습니다.');
-  if (p.slot[0] !== q.slot[0]) return fail('같은 성별끼리만 바꿀 수 있습니다. (혼복 구성이 깨지지 않도록)');
   if (p.type === 'rest' && q.type === 'rest') return fail('둘 다 휴식 중입니다. 경기에 들어간 번호와 바꿔주세요.');
   if (p.type === 'play' && q.type === 'play') {
     if (p.team !== q.team) return fail('번호끼리는 같은 팀 안에서만 바꿀 수 있습니다.\n(휴식과 바꾸면 양팀에 함께 적용됩니다)');
     if (p.slot === q.slot) { swapSel = null; rerenderRounds(); return; }
   }
+  const cross = p.slot[0] !== q.slot[0];   // 성별이 다른 교체 → 경기 유형(혼복↔여복↔남복)이 바뀜
   const r = state.rounds.find(x => x.no === p.no);
   swapUndo.push({ rounds: JSON.stringify(state.rounds), edited: !!state.edited, isDefault: !!state.isDefault });
   if (swapUndo.length > 30) swapUndo.shift();
-  let msg;
+  let msg, mirror = null;
   if (p.type === 'play' && q.type === 'play') {
     const arr1 = p.team === 'A' ? r.matches[p.mi].a : r.matches[p.mi].b;
     const arr2 = q.team === 'A' ? r.matches[q.mi].a : r.matches[q.mi].b;
     const t = arr1[p.pi]; arr1[p.pi] = arr2[q.pi]; arr2[q.pi] = t;
-    msg = `R${r.no} · ${p.team === 'A' ? TEAM_A : TEAM_B} ${p.slot} ↔ ${q.slot} 교체 완료`;
+    if (cross) mirror = mirrorRepair(r, p.team === 'A' ? 'B' : 'A');
+    msg = `R${r.no} · ${p.team === 'A' ? TEAM_A : TEAM_B} ${p.slot} ↔ ${q.slot} 교체${cross ? ' — 경기 유형 변경' : ' 완료'}`;
   } else {
     // 휴식 ↔ 출전 교체: 휴식은 양팀 공통이라 양팀에 같이 적용
     const rest = p.type === 'rest' ? p : q, play = p.type === 'rest' ? q : p;
@@ -1056,14 +1057,49 @@ function stepSwap(cur) {
       m.b = m.b.map(s => s === play.slot ? rest.slot : s);
     });
     r.rest = r.rest.map(s => s === rest.slot ? play.slot : s);
-    msg = `R${r.no} · ${play.slot} ↔ ${rest.slot} 휴식 교체 (양팀 공통 적용)`;
+    if (cross) mirror = mirrorRepair(r, play.team === 'A' ? 'B' : 'A');
+    msg = `R${r.no} · ${play.slot} ↔ ${rest.slot} 휴식 교체 (양팀 공통${cross ? ' · 경기 유형 변경' : ''})`;
   }
+  tidyRound(r);
+  // 결과적으로 아무것도 안 바뀐 교체(예: 같은 경기 안 두 자리)는 조용히 취소
+  if (JSON.stringify(state.rounds) === swapUndo[swapUndo.length - 1].rounds) {
+    swapUndo.pop(); swapSel = null; rerenderRounds();
+    uiAlert('변경이 없는 교체입니다.'); return;
+  }
+  if (mirror) msg += `\n(${mirror.team === 'A' ? TEAM_A : TEAM_B}팀도 자동 맞춤: ${mirror.x} ↔ ${mirror.y})`;
   state.edited = true;
   state.isDefault = false;
   save(LS + '_sched', state);
   swapSel = null;
   renderRules(); renderPreviewStats(); rerenderRounds();
   uiAlert(msg);
+}
+const _nF = side => side.filter(s => s[0] === '여').length;
+// 성별이 다른 교체 후 반대 팀의 구성을 자동으로 맞춤
+// (경기마다 양팀 구성이 같아야 혼복·여복·남복이 성립 — 어긋난 두 경기 사이에서 반대 팀의 남↔여를 맞교환)
+function mirrorRepair(r, O) {
+  const oSide = m => O === 'A' ? m.a : m.b;
+  const tSide = m => O === 'A' ? m.b : m.a;
+  const bad = r.matches.filter(m => _nF(m.a) !== _nF(m.b));
+  if (bad.length !== 2) return null;
+  const [P, Q] = bad;
+  const g1 = _nF(oSide(P)) > _nF(tSide(P)) ? '여' : '남';   // P에서 내보낼 성별 (반대 팀 기준)
+  const g2 = g1 === '여' ? '남' : '여';
+  const i1 = oSide(P).findIndex(s => s[0] === g1);
+  const i2 = oSide(Q).findIndex(s => s[0] === g2);
+  if (i1 < 0 || i2 < 0) return null;
+  const a = oSide(P), b = oSide(Q);
+  const x = a[i1]; a[i1] = b[i2]; b[i2] = x;
+  return { team: O, x, y: a[i1] };
+}
+// 자리 순서(남 먼저)와 경기 유형을 실제 구성대로 재계산
+function tidyRound(r) {
+  r.matches.forEach(m => {
+    m.a.sort((x, y) => (x[0] === '남' ? 0 : 1) - (y[0] === '남' ? 0 : 1));
+    m.b.sort((x, y) => (x[0] === '남' ? 0 : 1) - (y[0] === '남' ? 0 : 1));
+    const f = _nF(m.a);
+    m.fmt = f === m.a.length ? 'womens' : f === 0 ? 'mens' : 'mixed';
+  });
 }
 function undoSwap() {
   const u = swapUndo.pop(); if (!u) return;
@@ -1186,9 +1222,9 @@ function roundsHTML(withScores, withNames) {
     : '';
   const editbar = editable
     ? `<div class="swapbar">✏️ ${swapSel
-        ? `<span><b>R${swapSel.no} ${swapSel.type === 'rest' ? '휴식 ' : (swapSel.team === 'A' ? TEAM_A + ' ' : TEAM_B + ' ')}${swapSel.slot}</b> 선택됨 — 맞바꿀 번호를 탭하세요 (같은 라운드·같은 성별)</span>
+        ? `<span><b>R${swapSel.no} ${swapSel.type === 'rest' ? '휴식 ' : (swapSel.team === 'A' ? TEAM_A + ' ' : TEAM_B + ' ')}${swapSel.slot}</b> 선택됨 — 같은 라운드에서 맞바꿀 번호를 탭하세요. 남↔여를 바꾸면 경기 유형(혼복·여복·남복)도 바뀝니다</span>
            <button onclick="cancelSwap()">선택 취소</button>`
-        : `<span><b>수동 조정</b> — 번호 두 개를 차례로 탭하면 자리를 맞바꿉니다</span>
+        : `<span><b>수동 조정</b> — 번호 두 개를 차례로 탭하면 자리를 맞바꿉니다 (남↔여 교체 시 경기 유형 변경)</span>
            ${swapUndo.length ? `<button onclick="undoSwap()">↩ 되돌리기 (${swapUndo.length})</button>` : ''}`}
       </div>`
     : '';
@@ -1569,7 +1605,7 @@ setInterval(() => { if (!document.hidden) syncDown(); }, 30000);
 // ── 새 버전 자동 반영 ──
 // 설치형(홈 화면) 앱은 페이지가 며칠씩 떠 있어서 배포해도 예전 화면이 남음.
 // sw.js의 캐시 버전을 주기적으로 확인해 달라지면 캐시를 우회해 새로고침.
-const BUILD = 'dtl-v36';   // 배포할 때 sw.js의 CACHE와 같이 올릴 것
+const BUILD = 'dtl-v37';   // 배포할 때 sw.js의 CACHE와 같이 올릴 것
 let _updReloaded = false;
 async function checkUpdate() {
   try {
