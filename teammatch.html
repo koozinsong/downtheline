@@ -1425,7 +1425,10 @@ function stepScore(key, idx, d) {
   const base = sc[idx] === '' ? (d > 0 ? 0 : 1) : +sc[idx];
   sc[idx] = Math.max(0, Math.min(6, base + d));
   scores[key] = sc;
+  scoreTs[key] = Date.now();            // 경기별 입력 시각 — 여러 기기 병합의 기준
   save(LS + '_scores', scores);
+  save(LS + '_scoreTs', scoreTs);
+  queueScorePush();                     // 잠시 뒤 서버로 공유 (연타 중에는 묶어서)
   editKey = key;            // 입력 중인 경기는 계속 열어 둠
   rerenderRounds();
   renderBoard();
@@ -1463,7 +1466,7 @@ function renderBoard() {
     else lead.textContent = da === db ? '동점' : (da > db ? TEAM_A + ' 득실 우세' : TEAM_B + ' 득실 우세');
   });
   const si = document.getElementById('stepInfo');
-  if (si) si.textContent = `${total}경기 중 ${entered} 입력`;
+  if (si) si.textContent = `${total}경기 중 ${entered} 입력${load(LS + '_remoteStamp', 0) ? ' · 자동 공유 중' : ''}`;
 }
 
 function pstatsHTML(withRecord) {
@@ -1596,34 +1599,135 @@ async function toggleLock() {
 const AT = 'https://dlt-api.koozin.workers.dev/v0';
 const AT_H = { 'Content-Type': 'application/json' };
 const SYNC_NAME = '[팀대항전] 다운더-아차 2026-12-13';
-async function syncFind() {
-  let offset = null;
+const SCORE_NAME = '[팀대항전] 점수 다운더-아차 2026-12-13';
+async function syncFindAll() {
+  let bracket = null, score = null, offset = null;
+  const scoreDupes = [];
   do {
     const r = await fetch(`${AT}/Schedules${offset ? '?offset=' + offset : ''}`, { headers: AT_H });
     const d = await r.json();
     if (d.error) throw new Error(d.error.message || 'fetch failed');
-    const hit = (d.records || []).find(rec => (rec.fields || {}).name === SYNC_NAME);
-    if (hit) return { id: hit.id, json: (hit.fields || {}).schedule_json || '' };
+    (d.records || []).forEach(rec => {
+      const f = rec.fields || {};
+      if (f.name === SYNC_NAME && !bracket) bracket = { id: rec.id, json: f.schedule_json || '' };
+      // 점수 레코드가 동시 생성으로 중복되면 첫 번째를 정본으로 (모든 기기가 같은 쪽에 수렴)
+      if (f.name === SCORE_NAME) { if (!score) score = { id: rec.id, json: f.schedule_json || '' }; else scoreDupes.push(rec.id); }
+    });
     offset = d.offset;
   } while (offset);
-  return null;
+  return { bracket, score, scoreDupes };
+}
+async function syncFind() { return (await syncFindAll()).bracket; }
+
+// ── 점수 실시간 공유 — 누가 입력하든 모두 같은 최신 점수를 봄 ──
+// 경기(key)마다 입력 시각(scoreTs)을 함께 저장하고, 더 최근에 입력된 쪽이 이기는
+// 방식으로 병합 → 여러 명이 서로 다른 경기를 동시에 기록해도 서로 덮어쓰지 않음.
+let scoreTs = load(LS + '_scoreTs', {});
+let _scoreSyncing = false, _scoreDirty = false, _scorePushTimer = null;
+const roundsShape = rs => (rs || []).map(r => (r.matches || []).length).join(',');
+function mergeScores(P) {
+  // 다른 대진(확정 스탬프 불일치)의 점수는 무시
+  if (P && P.for && P.for !== load(LS + '_remoteStamp', 0)) {
+    return { changedLocal: false, needPush: Object.keys(scores).length > 0 };
+  }
+  const rs = (P && P.scores) || {}, rt = (P && P.ts) || {};
+  let changedLocal = false, needPush = false;
+  new Set([...Object.keys(scores), ...Object.keys(rs)]).forEach(k => {
+    const lt = scoreTs[k] || 0, rtk = rt[k] || 0;
+    if (rtk > lt) {
+      if (JSON.stringify(scores[k] || null) !== JSON.stringify(rs[k] || null)) changedLocal = true;
+      if (rs[k] === undefined) delete scores[k]; else scores[k] = rs[k];
+      scoreTs[k] = rtk;
+    } else if (lt > rtk) {
+      needPush = true;
+    } else if (rs[k] !== undefined && JSON.stringify(scores[k] || null) !== JSON.stringify(rs[k])) {
+      scores[k] = rs[k]; changedLocal = true;   // 같은 시각이면 서버 값으로 통일
+    }
+  });
+  if (changedLocal) { save(LS + '_scores', scores); save(LS + '_scoreTs', scoreTs); }
+  return { changedLocal, needPush };
+}
+function renderScoresLive() {
+  if (step === 4) { rerenderRounds(); renderBoard(); }
+  else if (step === 5) {
+    renderBoard(); renderWinner();
+    const el = document.getElementById('pstatsFinal');
+    if (el) el.innerHTML = pstatsHTML(true);
+  }
+}
+function queueScorePush() {
+  if (!load(LS + '_remoteStamp', 0)) return;   // 대진이 확정·공유되기 전에는 이 기기에만 저장
+  _scoreDirty = true;
+  clearTimeout(_scorePushTimer);
+  _scorePushTimer = setTimeout(pushScores, 2500);
+}
+async function pushScores() {
+  if (_scoreSyncing) { _scoreDirty = true; return; }
+  _scoreSyncing = true;
+  try {
+    // 쓰기 직전 서버 최신본과 병합해 다른 사람의 점수를 덮어쓰지 않음
+    const { score, scoreDupes } = await syncFindAll();
+    let m = null;
+    if (score) { try { m = mergeScores(JSON.parse(score.json || 'null')); } catch (e) {} }
+    const fields = { name: SCORE_NAME, date: '2026-12-13',
+      schedule_json: JSON.stringify({ scores, ts: scoreTs, for: load(LS + '_remoteStamp', 0), updatedAt: Date.now() }) };
+    const r = await fetch(score ? `${AT}/Schedules/${score.id}` : `${AT}/Schedules`,
+      { method: score ? 'PATCH' : 'POST', headers: AT_H, body: JSON.stringify({ fields }) });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error.message || 'push failed');
+    // 동시 생성으로 생긴 중복 점수 레코드 정리 (그 안의 점수는 입력 기기가 다시 올림)
+    (scoreDupes || []).forEach(id => { fetch(`${AT}/Schedules/${id}`, { method: 'DELETE', headers: AT_H }).catch(() => {}); });
+    _scoreDirty = false;
+    if (m && m.changedLocal) renderScoresLive();
+    // 다른 기기와 거의 동시에 올렸다면 서로 덮었을 수 있음 — 잠시 뒤 확인하고 빠진 건 다시 올림
+    setTimeout(syncScores, 3000);
+  } catch (e) { /* 오프라인·서버 오류 — 다음 주기에 재시도 */ }
+  finally { _scoreSyncing = false; }
+}
+async function syncScores() {
+  if (_scoreSyncing || !load(LS + '_remoteStamp', 0)) return;
+  _scoreSyncing = true;
+  let m = null;
+  try {
+    const { score } = await syncFindAll();
+    if (score) { try { m = mergeScores(JSON.parse(score.json || 'null')); } catch (e) {} }
+    else m = { changedLocal: false, needPush: Object.keys(scores).length > 0 };
+  } catch (e) {}
+  finally { _scoreSyncing = false; }
+  if (m && m.changedLocal) renderScoresLive();
+  if ((m && m.needPush) || _scoreDirty) pushScores();
 }
 async function publishBracket() {
   const payload = { kind: 'teammatch', cfg: state.cfg, rounds: state.rounds, isDefault: state.isDefault,
     edited: !!state.edited, names, confirmedAt: Date.now(), ver: SCHED_VER };
   const fields = { name: SYNC_NAME, date: '2026-12-13', rounds: state.cfg.R, schedule_json: JSON.stringify(payload) };
-  const rec = await syncFind();
+  const { bracket: rec, score } = await syncFindAll();
+  // 대진 구조(라운드·경기 수)가 달라지면 기존 공유 점수는 의미가 없어짐
+  let structChanged = true;
+  try {
+    const P0 = rec ? JSON.parse(rec.json || 'null') : null;
+    structChanged = !P0 || roundsShape(P0.rounds) !== roundsShape(state.rounds);
+  } catch (e) {}
   const r = await fetch(rec ? `${AT}/Schedules/${rec.id}` : `${AT}/Schedules`,
     { method: rec ? 'PATCH' : 'POST', headers: AT_H, body: JSON.stringify({ fields }) });
   const d = await r.json();
   if (d.error) throw new Error(d.error.message || 'save failed');
   save(LS + '_remoteStamp', payload.confirmedAt);
+  if (structChanged) {
+    scores = {}; scoreTs = {};
+    save(LS + '_scores', scores); save(LS + '_scoreTs', scoreTs);
+    if (score) {
+      await fetch(`${AT}/Schedules/${score.id}`, { method: 'PATCH', headers: AT_H,
+        body: JSON.stringify({ fields: { schedule_json: JSON.stringify({ scores: {}, ts: {}, for: payload.confirmedAt, updatedAt: Date.now() }) } }) }).catch(() => {});
+    }
+  }
 }
 // 확정 상태를 처음으로 되돌림 (대진은 기본값, 참가자 명단 선택은 유지)
 function resetToInitial() {
   localStorage.removeItem(LS + '_remoteStamp');
   names = {}; save(LS + '_names', names);
   scores = {}; save(LS + '_scores', scores);
+  scoreTs = {}; save(LS + '_scoreTs', scoreTs);
   state = { cfg: { ...DEFAULT_CFG }, rounds: defaultRounds(), isDefault: true, ver: SCHED_VER };
   save(LS + '_sched', state);
   step = 1; save(LS + '_step', step);
@@ -1635,12 +1739,13 @@ async function deleteBracket() {
   const ok = await uiConfirm('공유된 확정 대진을 삭제할까요?\n모든 접속자는 다시 최초 화면을 보게 되고,\n이 기기의 대진·추첨·점수도 초기화됩니다.\n(참가자 명단 선택은 유지)');
   if (!ok) return;
   try {
-    const rec = await syncFind();
+    const { bracket: rec, score } = await syncFindAll();
     if (rec) {
       const r = await fetch(`${AT}/Schedules/${rec.id}`, { method: 'DELETE', headers: AT_H });
       const d = await r.json();
       if (d.error) throw new Error(d.error.message || 'delete failed');
     }
+    if (score) await fetch(`${AT}/Schedules/${score.id}`, { method: 'DELETE', headers: AT_H }).catch(() => {});
   } catch (e) { uiAlert('삭제에 실패했습니다 (네트워크/서버). 잠시 후 다시 시도해주세요.'); return; }
   resetToInitial();
   renderAll();
@@ -1667,13 +1772,16 @@ async function syncDown() {
     if (!P || !P.confirmedAt || !Array.isArray(P.rounds)) return;
     const seen = load(LS + '_remoteStamp', 0);
     if (P.confirmedAt === seen) return;
-    const changed = JSON.stringify(P.rounds) !== JSON.stringify(state.rounds)
-      || JSON.stringify(P.names || {}) !== JSON.stringify(names);
+    // 라운드·경기 수 구조가 달라졌을 때만 점수를 초기화 (선수 자리만 바뀐 조정은 점수 유지)
+    const structChanged = roundsShape(P.rounds) !== roundsShape(state.rounds);
     state = { cfg: P.cfg || { ...DEFAULT_CFG }, rounds: P.rounds, isDefault: !!P.isDefault, edited: !!P.edited, ver: SCHED_VER };
     names = P.names || {};
     swapSel = null; swapUndo = [];
     save(LS + '_sched', state); save(LS + '_names', names);
-    if (changed && Object.keys(scores).length) { scores = {}; save(LS + '_scores', scores); }
+    if (structChanged && Object.keys(scores).length) {
+      scores = {}; scoreTs = {};
+      save(LS + '_scores', scores); save(LS + '_scoreTs', scoreTs);
+    }
     save(LS + '_remoteStamp', P.confirmedAt);
     if (step < 4) { step = 4; save(LS + '_step', step); }
     renderAll();
@@ -1681,14 +1789,14 @@ async function syncDown() {
   } catch (e) { /* 오프라인·서버 오류 — 로컬 상태 유지 */ }
   finally { _syncing = false; }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { syncDown(); checkUpdate(); } });
-// 화면을 켜 둔 사람도 확정/삭제가 곧 반영되도록 30초마다 확인 (Worker가 GET을 캐시하므로 부담 없음)
-setInterval(() => { if (!document.hidden) syncDown(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { syncDown().then(syncScores); checkUpdate(); } });
+// 화면을 켜 둔 사람도 확정·삭제·점수가 곧 반영되도록 30초마다 확인 (Worker가 GET을 캐시하므로 부담 없음)
+setInterval(() => { if (!document.hidden) syncDown().then(syncScores); }, 30000);
 
 // ── 새 버전 자동 반영 ──
 // 설치형(홈 화면) 앱은 페이지가 며칠씩 떠 있어서 배포해도 예전 화면이 남음.
 // sw.js의 캐시 버전을 주기적으로 확인해 달라지면 캐시를 우회해 새로고침.
-const BUILD = 'dtl-v39';   // 배포할 때 sw.js의 CACHE와 같이 올릴 것
+const BUILD = 'dtl-v40';   // 배포할 때 sw.js의 CACHE와 같이 올릴 것
 let _updReloaded = false;
 async function checkUpdate() {
   try {
@@ -1981,7 +2089,7 @@ function renderAll() {
   }
 }
 renderAll();
-syncDown();   // 확정된 대진이 공유돼 있으면 받아와서 바로 표시
+syncDown().then(syncScores);   // 확정된 대진·공유 점수가 있으면 받아와서 바로 표시
 </script>
 </body>
 </html>
