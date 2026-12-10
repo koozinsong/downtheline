@@ -160,6 +160,10 @@ button.btn-draw:disabled{opacity:.45;cursor:not-allowed;}
 .pname.tA{box-shadow:inset 0 -3px 0 rgba(43,111,135,.4);}
 .pname.tB{box-shadow:inset 0 -3px 0 rgba(176,86,47,.4);}
 .pname.hlon{background:var(--gdl);border-radius:4px;padding:0 .2rem;color:var(--ink);}
+.pname.swapon{outline:2px solid var(--gd);outline-offset:2px;border-radius:4px;background:rgba(255,122,89,.12);}
+.swapbar{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;font-size:.73rem;color:var(--ink2);background:#fff;border:1.5px dashed rgba(255,122,89,.45);border-radius:12px;padding:.55rem .8rem;margin-bottom:.65rem;line-height:1.5;}
+.swapbar b{color:var(--gd);}
+.swapbar button{margin-left:auto;font-size:.72rem;font-weight:700;padding:.3rem .8rem;border-radius:999px;border:1px solid rgba(16,24,32,.15);background:#fff;cursor:pointer;white-space:nowrap;}
 .mvs{font-size:.68rem;color:var(--sm2);font-weight:700;}
 .mrow.compact{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;cursor:pointer;}
 .mrow.compact .cnames{display:flex;gap:.35rem;flex-wrap:wrap;}
@@ -814,6 +818,7 @@ async function gotoStep(n) {
   openRounds = null;        // 단계가 바뀌면 접기/강조/입력 상태 초기화
   hlKey = null;
   editKey = undefined;
+  swapSel = null;
   save(LS + '_step', step);
   renderAll();
   window.scrollTo({ top: 0 });
@@ -841,6 +846,7 @@ async function makeSchedule(regen) {
     isDefault,
     ver: SCHED_VER,
   };
+  swapSel = null; swapUndo = [];   // 수동 조정 이력은 새 대진과 무관
   save(LS + '_sched', state);
   if (!isDefault) {
     const got = { mixed: 0, womens: 0, mens: 0 };
@@ -957,13 +963,18 @@ function renderRules() {
   state.rounds.forEach(r => r.matches.forEach(m => m.a.forEach(s => cnt[s] = (cnt[s]||0)+1)));
   const games = Object.values(cnt);
   const mn = games.length ? Math.min(...games) : 0, mx = games.length ? Math.max(...games) : 0;
-  document.getElementById('rulesList').innerHTML = [
+  const lines = [
     `총 ${total}경기 — 혼복 ${tot.mixed} · 여복 ${tot.womens} · 남복 ${tot.mens}`,
-    mn === mx ? `전원 똑같이 ${mn}경기씩, 연속 휴식 없음` : `1인당 ${mn}–${mx}경기 (아래 표 참고)`,
-    state.isDefault ? '같은 팀 파트너는 겹치지 않음 — 모든 조합과 정확히 1번씩 호흡' : '같은 팀 파트너 중복 최소화',
-    state.isDefault ? '모든 상대와 최소 1번씩 맞대결 (최대 3번, 혼복 이성 상대는 정확히 1번씩)' : '상대가 최대한 고르게 섞이도록 배정',
-    '팀 승점: 승 3점 · 무 1점 · 패 0점, 동점 시 득실차',
-  ].map(s => `<li>${s}</li>`).join('');
+    mn === mx ? `전원 똑같이 ${mn}경기씩${state.edited ? '' : ', 연속 휴식 없음'}` : `1인당 ${mn}–${mx}경기 (아래 표 참고)`,
+  ];
+  if (state.edited) {
+    lines.push('✏️ <b>수동 조정된 대진</b> — 개인별 경기 수·상대 매트릭스는 아래 표에 실시간 반영');
+  } else {
+    lines.push(state.isDefault ? '같은 팀 파트너는 겹치지 않음 — 모든 조합과 정확히 1번씩 호흡' : '같은 팀 파트너 중복 최소화');
+    lines.push(state.isDefault ? '모든 상대와 최소 1번씩 맞대결 (최대 3번, 혼복 이성 상대는 정확히 1번씩)' : '상대가 최대한 고르게 섞이도록 배정');
+  }
+  lines.push('팀 승점: 승 3점 · 무 1점 · 패 0점, 동점 시 득실차');
+  document.getElementById('rulesList').innerHTML = lines.map(s => `<li>${s}</li>`).join('');
 }
 
 // ── 라운드 표시: 범례 + 접기/펼치기(4단계) + 포맷 컬러 바 + 선수 하이라이트 ──
@@ -1004,6 +1015,69 @@ function rerenderRounds() {
   if (step === 3) document.getElementById('roundsNamed').innerHTML = roundsHTML(false, true);
   if (step === 4) document.getElementById('roundsScore').innerHTML = roundsHTML(true, true);
 }
+
+// ── 2단계 수동 조정: 번호를 탭해 두 자리를 맞바꿈 (관리자, 명단 배정 전) ──
+let swapSel = null;      // {type:'play',team,no,mi,pi,slot} 또는 {type:'rest',no,slot}
+let swapUndo = [];       // 되돌리기 스택 (새 대진 생성·확정 대진 수신 시 비움)
+function cancelSwap() { swapSel = null; rerenderRounds(); }
+function pickSwap(team, no, mi, pi) {
+  const r = state.rounds.find(x => x.no === no); if (!r) return;
+  const slot = (team === 'A' ? r.matches[mi].a : r.matches[mi].b)[pi];
+  stepSwap({ type: 'play', team, no, mi, pi, slot });
+}
+function pickRest(no, slot) { stepSwap({ type: 'rest', no, slot }); }
+function stepSwap(cur) {
+  if (!swapSel) { swapSel = cur; rerenderRounds(); return; }
+  const p = swapSel, q = cur;
+  const same = p.type === q.type && p.no === q.no && p.slot === q.slot && p.team === q.team && p.mi === q.mi && p.pi === q.pi;
+  if (same) { swapSel = null; rerenderRounds(); return; }   // 같은 자리 재탭 = 선택 해제
+  const fail = msg => { uiAlert(msg); swapSel = q; rerenderRounds(); };
+  if (p.no !== q.no) return fail('같은 라운드 안에서만 서로 바꿀 수 있습니다.');
+  if (p.slot[0] !== q.slot[0]) return fail('같은 성별끼리만 바꿀 수 있습니다. (혼복 구성이 깨지지 않도록)');
+  if (p.type === 'rest' && q.type === 'rest') return fail('둘 다 휴식 중입니다. 경기에 들어간 번호와 바꿔주세요.');
+  if (p.type === 'play' && q.type === 'play') {
+    if (p.team !== q.team) return fail('번호끼리는 같은 팀 안에서만 바꿀 수 있습니다.\n(휴식과 바꾸면 양팀에 함께 적용됩니다)');
+    if (p.slot === q.slot) { swapSel = null; rerenderRounds(); return; }
+  }
+  const r = state.rounds.find(x => x.no === p.no);
+  swapUndo.push({ rounds: JSON.stringify(state.rounds), edited: !!state.edited, isDefault: !!state.isDefault });
+  if (swapUndo.length > 30) swapUndo.shift();
+  let msg;
+  if (p.type === 'play' && q.type === 'play') {
+    const arr1 = p.team === 'A' ? r.matches[p.mi].a : r.matches[p.mi].b;
+    const arr2 = q.team === 'A' ? r.matches[q.mi].a : r.matches[q.mi].b;
+    const t = arr1[p.pi]; arr1[p.pi] = arr2[q.pi]; arr2[q.pi] = t;
+    msg = `R${r.no} · ${p.team === 'A' ? TEAM_A : TEAM_B} ${p.slot} ↔ ${q.slot} 교체 완료`;
+  } else {
+    // 휴식 ↔ 출전 교체: 휴식은 양팀 공통이라 양팀에 같이 적용
+    const rest = p.type === 'rest' ? p : q, play = p.type === 'rest' ? q : p;
+    r.matches.forEach(m => {
+      m.a = m.a.map(s => s === play.slot ? rest.slot : s);
+      m.b = m.b.map(s => s === play.slot ? rest.slot : s);
+    });
+    r.rest = r.rest.map(s => s === rest.slot ? play.slot : s);
+    msg = `R${r.no} · ${play.slot} ↔ ${rest.slot} 휴식 교체 (양팀 공통 적용)`;
+  }
+  state.edited = true;
+  state.isDefault = false;
+  save(LS + '_sched', state);
+  swapSel = null;
+  renderRules(); renderPreviewStats(); rerenderRounds();
+  uiAlert(msg);
+}
+function undoSwap() {
+  const u = swapUndo.pop(); if (!u) return;
+  state.rounds = JSON.parse(u.rounds);
+  state.edited = u.edited; state.isDefault = u.isDefault;
+  save(LS + '_sched', state);
+  swapSel = null;
+  renderRules(); renderPreviewStats(); rerenderRounds();
+  uiAlert('마지막 수동 조정을 되돌렸습니다.');
+}
+function renderPreviewStats() {
+  const ps = document.getElementById('pstatsPreview'); if (ps) ps.innerHTML = pstatsHTML(false);
+  const om = document.getElementById('oppMatrix'); if (om) om.innerHTML = oppMatrixHTML();
+}
 function legendHTML() {
   return `<div class="legend">
     <span class="lg-item" style="color:var(--teamA);"><span class="lg-sq" style="background:var(--teamA);"></span>${TEAM_A}</span>
@@ -1026,17 +1100,26 @@ function roundsHTML(withScores, withNames) {
     });
   }
   _effEdit = editKey === undefined ? autoEdit : editKey;
-  const pname = (team, slot) => {
+  const editable = !withScores && !withNames && !locked;   // 2단계 미리보기 + 관리자: 수동 조정 가능
+  const pname = (team, slot, rNo, mi, pi) => {
     const label = withNames ? disp(team, slot) : slot;
     const k = team + '_' + slot;
-    const click = withNames ? ` onclick="event.stopPropagation();toggleHL('${team}','${slot}')"` : '';
-    return `<span class="pname ${slot[0] === '여' ? 'f' : 'm'} t${team}${withNames ? ' click' : ''}${hlKey === k ? ' hlon' : ''}"${click}>${esc(label)}</span>`;
+    let click = '';
+    if (withNames) click = ` onclick="event.stopPropagation();toggleHL('${team}','${slot}')"`;
+    else if (editable && mi !== undefined) click = ` onclick="pickSwap('${team}',${rNo},${mi},${pi})"`;
+    const sel = swapSel && swapSel.type === 'play' && swapSel.team === team && swapSel.no === rNo && swapSel.mi === mi && swapSel.pi === pi;
+    return `<span class="pname ${slot[0] === '여' ? 'f' : 'm'} t${team}${click ? ' click' : ''}${hlKey === k ? ' hlon' : ''}${sel ? ' swapon' : ''}"${click}>${esc(label)}</span>`;
   };
   const body = state.rounds.map(r => {
     const total = r.matches.length, entered = roundDone(r);
     const isCur = r.no === currentRoundNo();
     const restNamed = withNames && r.rest && r.rest.some(s => (names['A_' + s] || '').trim() || (names['B_' + s] || '').trim());
     const restTxt = !(r.rest && r.rest.length) ? '전원 출전'
+      : editable
+        ? '휴식 양팀 ' + r.rest.map(s => {
+            const sel = swapSel && swapSel.type === 'rest' && swapSel.no === r.no && swapSel.slot === s;
+            return `<span class="pname ${s[0] === '여' ? 'f' : 'm'} click${sel ? ' swapon' : ''}" style="font-size:.72rem;" onclick="pickRest(${r.no},'${s}')">${s}</span>`;
+          }).join(', ')
       : restNamed
         ? '휴식 ' + r.rest.map(s => `${s} (${esc((names['A_' + s] || '').trim() || '?')}·${esc((names['B_' + s] || '').trim() || '?')})`).join(', ')
         : `휴식 양팀 ${r.rest.join(', ')}`;
@@ -1083,9 +1166,9 @@ function roundsHTML(withScores, withNames) {
       return `<div class="mrow fmt-${m.fmt}${won}${dim}" ${withScores ? `onclick="toggleEdit('${key}')" style="cursor:pointer;"` : ''}>
         <span class="fmt-tag ${m.fmt}">${FMT_LABEL[m.fmt]} · ${i + 1}코트</span>
         <div class="mnames">
-          <div class="side a">${m.a.map(s => pname('A', s)).join('')}</div>
+          <div class="side a">${m.a.map((s, pi) => pname('A', s, r.no, i, pi)).join('')}</div>
           <span class="mvs">vs</span>
-          <div class="side">${m.b.map(s => pname('B', s)).join('')}</div>
+          <div class="side">${m.b.map((s, pi) => pname('B', s, r.no, i, pi)).join('')}</div>
         </div>${stp}</div>`;
     }).join('');
     const head = `<div class="rex-head${collapsible ? ' clickable' : ''}" ${collapsible ? `onclick="toggleRound(${r.no})"` : ''}>
@@ -1101,7 +1184,15 @@ function roundsHTML(withScores, withNames) {
         <span class="tog${hlKey ? ' on' : ''}"></span>
       </div>`
     : '';
-  return legendHTML() + body + hltog;
+  const editbar = editable
+    ? `<div class="swapbar">✏️ ${swapSel
+        ? `<span><b>R${swapSel.no} ${swapSel.type === 'rest' ? '휴식 ' : (swapSel.team === 'A' ? TEAM_A + ' ' : TEAM_B + ' ')}${swapSel.slot}</b> 선택됨 — 맞바꿀 번호를 탭하세요 (같은 라운드·같은 성별)</span>
+           <button onclick="cancelSwap()">선택 취소</button>`
+        : `<span><b>수동 조정</b> — 번호 두 개를 차례로 탭하면 자리를 맞바꿉니다</span>
+           ${swapUndo.length ? `<button onclick="undoSwap()">↩ 되돌리기 (${swapUndo.length})</button>` : ''}`}
+      </div>`
+    : '';
+  return legendHTML() + editbar + body + hltog;
 }
 
 // ── 번호 추첨: 참가자를 명단에서 선택(순서 무관) → 추첨으로 번호 무작위 배정 ──
@@ -1269,18 +1360,31 @@ function pstatsHTML(withRecord) {
     (r.rest || []).forEach(s => { if (stat[s]) stat[s].rest.push('R' + r.no); });
   });
   if (!withRecord) {
+    // 수동 조정으로 팀별 구성(혼·여·남 횟수)이 달라질 수 있어 B팀도 따로 집계
+    const statB = {};
+    slots.forEach(s => statB[s] = { mixed:0, womens:0, mens:0 });
+    state.rounds.forEach(r => r.matches.forEach(m => m.b.forEach(s => { if (statB[s]) statB[s][m.fmt]++; })));
+    const comp = st => {
+      const p = [];
+      if (st.mixed) p.push('혼' + st.mixed);
+      if (st.womens) p.push('여' + st.womens);
+      if (st.mens) p.push('남' + st.mens);
+      return p.join(' · ') || '-';
+    };
+    let diverged = false;
     const rows = slots.map(s => {
-      const st = stat[s];
+      const st = stat[s], sb = statB[s];
       const total = st.mixed + st.womens + st.mens;
-      const parts = [];
-      if (st.mixed) parts.push('혼' + st.mixed);
-      if (st.womens) parts.push('여' + st.womens);
-      if (st.mens) parts.push('남' + st.mens);
+      const same = st.mixed === sb.mixed && st.womens === sb.womens && st.mens === sb.mens;
+      if (!same) diverged = true;
+      const compTxt = same ? comp(st)
+        : `<span style="color:var(--teamA);font-weight:700;">${comp(st)}</span> / <span style="color:var(--teamB);font-weight:700;">${comp(sb)}</span>`;
       return `<tr><td><span class="chip ${s[0]==='여'?'f':'m'}">${s}</span></td>
-        <td>${total}경기</td><td>${parts.join(' · ') || '-'}</td>
+        <td>${total}경기</td><td>${compTxt}</td>
         <td>${st.rest.join(', ') || '없음'}</td></tr>`;
     }).join('');
-    return `<table><tr><th>번호</th><th>경기</th><th>구성</th><th>휴식</th></tr>${rows}</table>`;
+    return `<table><tr><th>번호</th><th>경기</th><th>구성</th><th>휴식</th></tr>${rows}</table>`
+      + (diverged ? `<p>구성이 팀별로 다른 번호는 <b style="color:var(--teamA);">${TEAM_A}</b> / <b style="color:var(--teamB);">${TEAM_B}</b> 순으로 표시</p>` : '');
   }
   // 결과 단계: 팀별 개인 승-무-패·득실
   const rec = {};
@@ -1387,7 +1491,7 @@ async function syncFind() {
 }
 async function publishBracket() {
   const payload = { kind: 'teammatch', cfg: state.cfg, rounds: state.rounds, isDefault: state.isDefault,
-    names, confirmedAt: Date.now(), ver: SCHED_VER };
+    edited: !!state.edited, names, confirmedAt: Date.now(), ver: SCHED_VER };
   const fields = { name: SYNC_NAME, date: '2026-12-13', rounds: state.cfg.R, schedule_json: JSON.stringify(payload) };
   const rec = await syncFind();
   const r = await fetch(rec ? `${AT}/Schedules/${rec.id}` : `${AT}/Schedules`,
@@ -1404,7 +1508,7 @@ function resetToInitial() {
   state = { cfg: { ...DEFAULT_CFG }, rounds: defaultRounds(), isDefault: true, ver: SCHED_VER };
   save(LS + '_sched', state);
   step = 1; save(LS + '_step', step);
-  openRounds = null; hlKey = null;
+  openRounds = null; hlKey = null; swapSel = null; swapUndo = [];
 }
 // 관리자: 공유된 확정 대진 삭제 → 모든 접속자가 최초 화면으로 돌아감
 async function deleteBracket() {
@@ -1446,8 +1550,9 @@ async function syncDown() {
     if (P.confirmedAt === seen) return;
     const changed = JSON.stringify(P.rounds) !== JSON.stringify(state.rounds)
       || JSON.stringify(P.names || {}) !== JSON.stringify(names);
-    state = { cfg: P.cfg || { ...DEFAULT_CFG }, rounds: P.rounds, isDefault: !!P.isDefault, ver: SCHED_VER };
+    state = { cfg: P.cfg || { ...DEFAULT_CFG }, rounds: P.rounds, isDefault: !!P.isDefault, edited: !!P.edited, ver: SCHED_VER };
     names = P.names || {};
+    swapSel = null; swapUndo = [];
     save(LS + '_sched', state); save(LS + '_names', names);
     if (changed && Object.keys(scores).length) { scores = {}; save(LS + '_scores', scores); }
     save(LS + '_remoteStamp', P.confirmedAt);
@@ -1464,7 +1569,7 @@ setInterval(() => { if (!document.hidden) syncDown(); }, 30000);
 // ── 새 버전 자동 반영 ──
 // 설치형(홈 화면) 앱은 페이지가 며칠씩 떠 있어서 배포해도 예전 화면이 남음.
 // sw.js의 캐시 버전을 주기적으로 확인해 달라지면 캐시를 우회해 새로고침.
-const BUILD = 'dtl-v35';   // 배포할 때 sw.js의 CACHE와 같이 올릴 것
+const BUILD = 'dtl-v36';   // 배포할 때 sw.js의 CACHE와 같이 올릴 것
 let _updReloaded = false;
 async function checkUpdate() {
   try {
@@ -1543,12 +1648,15 @@ function buildBracketImage(useNames) {
   const SC = 2, W = 1080, pad = 56, mrowH = 64;
   const KR = '"Noto Sans KR",sans-serif', BC = '"Barlow Condensed","Noto Sans KR",sans-serif';
   const FMT_COLOR = { mixed: '#7c6fae', womens: '#c05c7a', mens: '#3c6fa5' };
-  // 개인별 경기 수 (양팀 공통 — 번호 기준)
+  // 개인별 경기 수 (번호 기준 — 수동 조정 시 팀별 구성이 다를 수 있어 양팀 따로 집계)
   const slots = slotList(state.cfg.W, state.cfg.M);
-  const stat = {};
-  slots.forEach(s => stat[s] = { mixed: 0, womens: 0, mens: 0, rest: [] });
+  const stat = {}, statB = {};
+  slots.forEach(s => { stat[s] = { mixed: 0, womens: 0, mens: 0, rest: [] }; statB[s] = { mixed: 0, womens: 0, mens: 0 }; });
   state.rounds.forEach(r => {
-    r.matches.forEach(m => m.a.forEach(s => { if (stat[s]) stat[s][m.fmt]++; }));
+    r.matches.forEach(m => {
+      m.a.forEach(s => { if (stat[s]) stat[s][m.fmt]++; });
+      m.b.forEach(s => { if (statB[s]) statB[s][m.fmt]++; });
+    });
     (r.rest || []).forEach(s => { if (stat[s]) stat[s].rest.push('R' + r.no); });
   });
   const statRows = Math.ceil(slots.length / 2);
@@ -1656,13 +1764,18 @@ function buildBracketImage(useNames) {
       ctx.font = '800 18px ' + KR; ctx.textAlign = 'center';
       ctx.fillText(s, cx + 28, cyy);
       ctx.textAlign = 'left';
-      const st2 = stat[s];
+      const st2 = stat[s], sb2 = statB[s];
       const tot = st2.mixed + st2.womens + st2.mens;
-      const parts = [];
-      if (st2.mixed) parts.push('혼' + st2.mixed);
-      if (st2.womens) parts.push('여' + st2.womens);
-      if (st2.mens) parts.push('남' + st2.mens);
-      let txt = `${tot}경기 (${parts.join('·')})${st2.rest.length ? ' · 휴식 ' + st2.rest.join(',') : ''}`;
+      const compTxt = st3 => {
+        const parts = [];
+        if (st3.mixed) parts.push('혼' + st3.mixed);
+        if (st3.womens) parts.push('여' + st3.womens);
+        if (st3.mens) parts.push('남' + st3.mens);
+        return parts.join('·') || '-';
+      };
+      const sameComp = st2.mixed === sb2.mixed && st2.womens === sb2.womens && st2.mens === sb2.mens;
+      const compStr = sameComp ? compTxt(st2) : `${TEAM_A} ${compTxt(st2)} / ${TEAM_B} ${compTxt(sb2)}`;
+      let txt = `${tot}경기 (${compStr})${st2.rest.length ? ' · 휴식 ' + st2.rest.join(',') : ''}`;
       if (useNames) {
         const na = (names['A_' + s] || '').trim(), nb = (names['B_' + s] || '').trim();
         if (na || nb) txt = `${na || '?'}·${nb || '?'} — ` + txt;
