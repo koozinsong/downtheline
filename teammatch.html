@@ -614,7 +614,9 @@ function genTeamPairs(restPlan, fmtPlan, W, M, tries) {
   let best = null, bestCost = Infinity;
   for (let t = 0; t < tries; t++) {
     const used = new Set();
-    const mixCnt = {};
+    const mixCnt = {}, wCnt = {}, mCnt = {};
+    womenAll.forEach(s => wCnt[s] = 0);
+    menAll.forEach(s => mCnt[s] = 0);
     const rounds = [];
     let cost = 0;
     for (let r = 0; r < restPlan.length; r++) {
@@ -622,8 +624,9 @@ function genTeamPairs(restPlan, fmtPlan, W, M, tries) {
       let pw = shuffled(womenAll.filter(s => !rest.has(s)));
       let pm = shuffled(menAll.filter(s => !rest.has(s)));
       const { x, w, m } = fmtPlan[r];
-      pw.sort((a, b) => (mixCnt[a] || 0) - (mixCnt[b] || 0) + Math.random() - .5);
-      pm.sort((a, b) => (mixCnt[a] || 0) - (mixCnt[b] || 0) + Math.random() - .5);
+      // 앞쪽 x명이 혼복으로 감 — 혼복이 적었던 사람 우선, 여복/남복이 많았던 사람도 혼복 쪽으로
+      pw.sort((a, b) => ((mixCnt[a] || 0) - wCnt[a] * .3) - ((mixCnt[b] || 0) - wCnt[b] * .3) + Math.random() - .5);
+      pm.sort((a, b) => ((mixCnt[a] || 0) - mCnt[a] * .3) - ((mixCnt[b] || 0) - mCnt[b] * .3) + Math.random() - .5);
       const matches = [];
       for (let i = 0; i < x; i++) {
         const wp = pw.shift(), mp = pm.shift();
@@ -636,11 +639,13 @@ function genTeamPairs(restPlan, fmtPlan, W, M, tries) {
       for (let i = 0; i < w; i++) {
         const a = pw.shift(), b = pw.shift(), key = [a, b].sort().join('|');
         if (used.has(key)) cost += 10; used.add(key);
+        wCnt[a]++; wCnt[b]++;
         matches.push({ fmt: 'womens', p: [a, b] });
       }
       for (let i = 0; i < m; i++) {
         const a = pm.shift(), b = pm.shift(), key = [a, b].sort().join('|');
         if (used.has(key)) cost += 10; used.add(key);
+        mCnt[a]++; mCnt[b]++;
         matches.push({ fmt: 'mens', p: [a, b] });
       }
       rounds.push(matches);
@@ -650,6 +655,9 @@ function genTeamPairs(restPlan, fmtPlan, W, M, tries) {
       const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
       cost += vals.reduce((a, v) => a + Math.abs(v - mean), 0);
     }
+    // 여복·남복이 한 사람에게 쏠리지 않게 (최대−최소 벌점)
+    const sp = o => { const v = Object.values(o); return v.length > 1 ? Math.max(...v) - Math.min(...v) : 0; };
+    cost += (sp(wCnt) + sp(mCnt)) * 5;
     if (cost < bestCost) { bestCost = cost; best = rounds; if (cost === 0) break; }
   }
   return best;
@@ -745,7 +753,30 @@ function schedScore(rounds, W, M) {
     if (v > max) max = v;
     spread += v * v * v;
   }));
-  return zeros * 1e9 + max * 1e7 + (rematch + partnerDup) * 1e6 + spread * 100 + sameLabel;
+  return zeros * 1e9 + max * 1e7 + (rematch + partnerDup) * 1e6 + fmtBalance(rounds, W, M) * 3e5 + spread * 100 + sameLabel;
+}
+
+// 포맷 균형: 팀×성별마다 여복/남복 횟수의 최대−최소 (4개 성분)
+function fmtBalParts(rounds, W, M) {
+  const parts = [];
+  ['a', 'b'].forEach(side => {
+    const wc = {}, mc = {};
+    for (let i = 1; i <= W; i++) wc['여' + i] = 0;
+    for (let i = 1; i <= M; i++) mc['남' + i] = 0;
+    rounds.forEach(rd => rd.matches.forEach(m => {
+      if (m.fmt === 'womens') m[side].forEach(x => { if (x in wc) wc[x]++; });
+      if (m.fmt === 'mens')   m[side].forEach(x => { if (x in mc) mc[x]++; });
+    }));
+    [wc, mc].forEach(o => {
+      const v = Object.values(o);
+      parts.push(v.length > 1 ? Math.max(...v) - Math.min(...v) : 0);
+    });
+  });
+  return parts;
+}
+// 점수용 합산 — 2 이상의 쏠림(누구는 2번, 누구는 0번)은 제곱으로 더 무겁게
+function fmtBalance(rounds, W, M) {
+  return fmtBalParts(rounds, W, M).reduce((a, d) => a + d * d, 0);
 }
 
 // 라운드 안에서 같은 성별 선수를 경기끼리 맞바꿔 가며 0회 맞대결 쌍을 제거하는 국소 탐색
@@ -789,9 +820,9 @@ function generateSchedule(W, M, C, R, wd = -1, md = -1) {
     const rounds = repairMeets(pairUpBest(a, b, restPlan, Math.floor(180 / R)), W, M);
     const s = schedScore(rounds, W, M);
     if (s < bestS) { best = rounds; bestS = s; }
-    // bestS 해석: zeros×1e9 + max×1e7 + … → 0회 쌍 없음 + 최대 3회면 충분
-    if (bestS < 1e9 && Math.floor(bestS / 1e7) % 100 <= 3) break;
-    if (Date.now() - t0 > 2000) break;                  // 시간 초과 방지
+    // 0회 쌍 없음 + 최대 3회 + 여복/남복 쏠림이 모든 팀·성별에서 1 이하면 충분
+    if (bestS < 1e9 && Math.floor(bestS / 1e7) % 100 <= 3 && fmtBalParts(best, W, M).every(d => d <= 1)) break;
+    if (Date.now() - t0 > 3000) break;                  // 시간 초과 방지
   }
   return best;
 }
@@ -1026,7 +1057,7 @@ function pickSwap(team, no, mi, pi) {
   stepSwap({ type: 'play', team, no, mi, pi, slot });
 }
 function pickRest(no, slot) { stepSwap({ type: 'rest', no, slot }); }
-function stepSwap(cur) {
+async function stepSwap(cur) {
   if (!swapSel) { swapSel = cur; rerenderRounds(); return; }
   const p = swapSel, q = cur;
   const same = p.type === q.type && p.no === q.no && p.slot === q.slot && p.team === q.team && p.mi === q.mi && p.pi === q.pi;
@@ -1040,6 +1071,11 @@ function stepSwap(cur) {
   }
   const cross = p.slot[0] !== q.slot[0];   // 성별이 다른 교체 → 경기 유형(혼복↔여복↔남복)이 바뀜
   const r = state.rounds.find(x => x.no === p.no);
+  // 점수가 이미 입력된 라운드는 한 번 더 확인 (점수는 경기 자리에 남으므로)
+  if (roundDone(r) > 0 && !(await uiConfirm(`R${r.no}에는 이미 입력된 점수가 있습니다.\n선수를 바꿔도 그 경기의 점수는 그대로 남습니다.\n계속할까요?`))) {
+    swapSel = null; rerenderRounds(); return;
+  }
+  const lbl = (team, slot) => { const n = (names[team + '_' + slot] || '').trim(); return n ? `${slot}(${n})` : slot; };
   swapUndo.push({ rounds: JSON.stringify(state.rounds), edited: !!state.edited, isDefault: !!state.isDefault });
   if (swapUndo.length > 30) swapUndo.shift();
   let msg, mirror = null;
@@ -1048,7 +1084,7 @@ function stepSwap(cur) {
     const arr2 = q.team === 'A' ? r.matches[q.mi].a : r.matches[q.mi].b;
     const t = arr1[p.pi]; arr1[p.pi] = arr2[q.pi]; arr2[q.pi] = t;
     if (cross) mirror = mirrorRepair(r, p.team === 'A' ? 'B' : 'A');
-    msg = `R${r.no} · ${p.team === 'A' ? TEAM_A : TEAM_B} ${p.slot} ↔ ${q.slot} 교체${cross ? ' — 경기 유형 변경' : ' 완료'}`;
+    msg = `R${r.no} · ${p.team === 'A' ? TEAM_A : TEAM_B} ${lbl(p.team, p.slot)} ↔ ${lbl(q.team, q.slot)} 교체${cross ? ' — 경기 유형 변경' : ' 완료'}`;
   } else {
     // 휴식 ↔ 출전 교체: 휴식은 양팀 공통이라 양팀에 같이 적용
     const rest = p.type === 'rest' ? p : q, play = p.type === 'rest' ? q : p;
@@ -1136,13 +1172,13 @@ function roundsHTML(withScores, withNames) {
     });
   }
   _effEdit = editKey === undefined ? autoEdit : editKey;
-  const editable = !withScores && !withNames && !locked;   // 2단계 미리보기 + 관리자: 수동 조정 가능
+  const editable = !withScores && !locked;   // 2·3단계 + 관리자: 수동 조정 가능 (추첨 후에도)
   const pname = (team, slot, rNo, mi, pi) => {
     const label = withNames ? disp(team, slot) : slot;
     const k = team + '_' + slot;
     let click = '';
-    if (withNames) click = ` onclick="event.stopPropagation();toggleHL('${team}','${slot}')"`;
-    else if (editable && mi !== undefined) click = ` onclick="pickSwap('${team}',${rNo},${mi},${pi})"`;
+    if (editable && mi !== undefined) click = ` onclick="pickSwap('${team}',${rNo},${mi},${pi})"`;
+    else if (withNames) click = ` onclick="event.stopPropagation();toggleHL('${team}','${slot}')"`;
     const sel = swapSel && swapSel.type === 'play' && swapSel.team === team && swapSel.no === rNo && swapSel.mi === mi && swapSel.pi === pi;
     return `<span class="pname ${slot[0] === '여' ? 'f' : 'm'} t${team}${click ? ' click' : ''}${hlKey === k ? ' hlon' : ''}${sel ? ' swapon' : ''}"${click}>${esc(label)}</span>`;
   };
@@ -1154,7 +1190,9 @@ function roundsHTML(withScores, withNames) {
       : editable
         ? '휴식 양팀 ' + r.rest.map(s => {
             const sel = swapSel && swapSel.type === 'rest' && swapSel.no === r.no && swapSel.slot === s;
-            return `<span class="pname ${s[0] === '여' ? 'f' : 'm'} click${sel ? ' swapon' : ''}" style="font-size:.72rem;" onclick="pickRest(${r.no},'${s}')">${s}</span>`;
+            const na = (names['A_' + s] || '').trim(), nb = (names['B_' + s] || '').trim();
+            const nm = withNames && (na || nb) ? ` (${esc(na || '?')}·${esc(nb || '?')})` : '';
+            return `<span class="pname ${s[0] === '여' ? 'f' : 'm'} click${sel ? ' swapon' : ''}" style="font-size:.72rem;" onclick="pickRest(${r.no},'${s}')">${s}${nm}</span>`;
           }).join(', ')
       : restNamed
         ? '휴식 ' + r.rest.map(s => `${s} (${esc((names['A_' + s] || '').trim() || '?')}·${esc((names['B_' + s] || '').trim() || '?')})`).join(', ')
@@ -1213,7 +1251,7 @@ function roundsHTML(withScores, withNames) {
     </div>`;
     return `<div class="rex">${head}${rows}</div>`;
   }).join('');
-  const hltog = withNames
+  const hltog = withNames && !editable
     ? `<div class="hltog" onclick="toggleHLRow()">
         <b>내 경기만 보기${hlKey ? ' — ' + esc(disp(hlKey[0], hlKey.slice(2))) : ''}</b>
         <span class="hint">이름을 탭하면 그 선수 경기만 하이라이트</span>
@@ -1605,7 +1643,7 @@ setInterval(() => { if (!document.hidden) syncDown(); }, 30000);
 // ── 새 버전 자동 반영 ──
 // 설치형(홈 화면) 앱은 페이지가 며칠씩 떠 있어서 배포해도 예전 화면이 남음.
 // sw.js의 캐시 버전을 주기적으로 확인해 달라지면 캐시를 우회해 새로고침.
-const BUILD = 'dtl-v37';   // 배포할 때 sw.js의 CACHE와 같이 올릴 것
+const BUILD = 'dtl-v38';   // 배포할 때 sw.js의 CACHE와 같이 올릴 것
 let _updReloaded = false;
 async function checkUpdate() {
   try {
