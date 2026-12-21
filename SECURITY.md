@@ -1,5 +1,12 @@
 # 보안 조치 안내 (2026-08-04)
 
+> **업데이트 (2026-12): Airtable 완전 퇴역.**
+> 데이터 백엔드가 이 저장소의 `data` 브랜치(JSON 파일)로 이관되었다
+> (`proxy/cloudflare-worker-github.js` 배포). 사이트는 Airtable을 더 이상
+> 호출하지 않으므로 Airtable 계정·베이스·토큰은 삭제해도 된다.
+> Worker에 남아 있는 `AIRTABLE_*` 환경변수도 지워도 된다.
+> 아래 내용은 2026-08 당시의 사고 기록으로 보존한다.
+
 > **상태 (2026-08-04): 조치 완료.**
 > 기존 토큰 폐기·재발급 완료, 프록시 `https://dlt-api.koozin.workers.dev` 배포 완료,
 > `js/api.js`가 프록시 경유로 전환되어 저장소에 토큰이 더 이상 없다.
@@ -27,7 +34,7 @@
 
 ### 2. 프록시 배포 (5분)
 
-[proxy/cloudflare-worker.js](proxy/cloudflare-worker.js) 파일 상단 주석의 절차대로
+`proxy/cloudflare-worker.js`(Airtable 퇴역과 함께 삭제됨) 파일 상단 주석의 절차대로
 Cloudflare Worker를 배포하고, 새 토큰을 Worker의 Secret 환경변수로 등록한다.
 
 배포 후 Worker URL을 `js/api.js`의 `AT_PROXY` 상수에 넣으면
@@ -47,6 +54,7 @@ Cloudflare Worker를 배포하고, 새 토큰을 Worker의 Secret 환경변수�
 ## 코드에 반영된 것
 
 - `proxy/cloudflare-worker.js` — 테이블 allowlist + CORS + 토큰 서버 보관 프록시
+  (2026-12에 `proxy/cloudflare-worker-github.js`로 대체되며 삭제됨)
 - `js/api.js` — Airtable 접근 단일화. `AT_PROXY` 설정 시 토큰 없이 동작
 - `.gitignore` — `.claude/` 추가 (로컬 설정에 토큰이 포함되어 있었음)
 

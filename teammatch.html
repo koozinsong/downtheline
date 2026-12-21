@@ -1595,7 +1595,7 @@ async function toggleLock() {
   save(LS + '_lock', locked);
   renderAll();
 }
-// ── 확정 대진 공유 (Airtable via Worker) — 관리자가 확정하면 모든 접속자에게 보임 ──
+// ── 확정 대진 공유 (Worker 공유 저장소) — 관리자가 확정하면 모든 접속자에게 보임 ──
 const AT = 'https://dlt-api.koozin.workers.dev/v0';
 const AT_H = { 'Content-Type': 'application/json' };
 const SYNC_NAME = '[팀대항전] 다운더-아차 2026-12-13';
@@ -1796,7 +1796,7 @@ setInterval(() => { if (!document.hidden) syncDown().then(syncScores); }, 30000)
 // ── 새 버전 자동 반영 ──
 // 설치형(홈 화면) 앱은 페이지가 며칠씩 떠 있어서 배포해도 예전 화면이 남음.
 // sw.js의 캐시 버전을 주기적으로 확인해 달라지면 캐시를 우회해 새로고침.
-const BUILD = 'dtl-v40';   // 배포할 때 sw.js의 CACHE와 같이 올릴 것
+const BUILD = 'dtl-v41';   // 배포할 때 sw.js의 CACHE와 같이 올릴 것
 let _updReloaded = false;
 async function checkUpdate() {
   try {

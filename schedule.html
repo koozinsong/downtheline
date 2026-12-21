@@ -627,7 +627,7 @@ body{background:url("images/winter-snow.svg") right -24px top -16px / min(520px,
   </div>
 </div>
 
-<script src="js/api.js?v=6"></script>
+<script src="js/api.js?v=7"></script>
 <script>
 let _lastScheduleData = null;
 
@@ -1392,7 +1392,7 @@ async function removeMatchFromSchedule(schedId, ri, mi) {
   if (!(await uiConfirm('이 매치를 삭제할까요?'))) return;
   const savedScores = saveInlineScores();
   try {
-    // Airtable Match 레코드도 삭제
+    // 서버의 Match 레코드도 삭제
     const row = document.querySelector(`.conf-match-row[data-mid="${schedId}_${ri}_${mi}"]`);
     const resultId = row ? row.getAttribute('data-result-id') : '';
     if (resultId) await atDelete('Matches', resultId);
@@ -1612,7 +1612,7 @@ async function confirmSchedule() {
 
 
 
-let _allPlayers = []; // Airtable에서 불러온 전체 선수
+let _allPlayers = []; // 서버에서 불러온 전체 선수
 let _selectedFemales = []; // 선택된 여자 선수 이름 배열
 let _selectedMales = [];   // 선택된 남자 선수 이름 배열
 
@@ -1743,7 +1743,7 @@ function availLabel(name) {
 function editAvail(name) { openPlayerEditor(name); }
 
 // ── NTRP ──
-// Airtable Players의 NTRP 필드(숫자)를 사용, 미입력 시 3.0으로 간주
+// Players의 NTRP 필드(숫자)를 사용, 미입력 시 3.0으로 간주
 // 팀 밸런스 비교 시 여성 NTRP는 -0.5 보정 (남녀 NTRP를 동일 실력으로 보지 않음)
 const DEFAULT_NTRP = 3.0;        // 멤버 NTRP 미입력 시 기본값
 const GUEST_DEFAULT_NTRP = 3.5;  // 게스트 기본값

@@ -1,8 +1,9 @@
-/* DTL 공용 레이어 — Airtable API + 캐시 + 공통 유틸
- * 모든 페이지가 이 파일 하나로 Airtable에 접근한다.
+/* DTL 공용 레이어 — 데이터 API + 캐시 + 공통 유틸
+ * 모든 페이지가 이 파일 하나로 데이터 서버에 접근한다.
  *
- * Airtable 토큰은 Cloudflare Worker(proxy/cloudflare-worker.js)의
- * 환경변수에만 존재한다. 이 저장소에 토큰을 다시 넣지 말 것 (SECURITY.md 참고).
+ * 데이터는 Cloudflare Worker(proxy/cloudflare-worker-github.js)가
+ * 이 저장소의 data 브랜치에 JSON 파일로 저장한다. GitHub 토큰은
+ * Worker의 환경변수에만 존재한다. 저장소에 토큰을 넣지 말 것 (SECURITY.md 참고).
  *
  * 이 파일을 수정하면 각 HTML의 <script src="js/api.js?v=N">의 N을 올려서
  * 브라우저/페이지 캐시(10분)로 인한 구버전 로드를 방지할 것.
@@ -12,7 +13,7 @@ const AT_PROXY = 'https://dlt-api.koozin.workers.dev';
 const AT = `${AT_PROXY}/v0`;
 const AT_H = { 'Content-Type': 'application/json' };
 
-// Airtable 필드명은 첫 글자만 소문자화해서 쓴다 (예: 'Court' → 'court')
+// 서버 필드명은 첫 글자만 소문자화해서 쓴다 (예: 'Court' → 'court')
 const COURT_NO_FIELD = 'Court Number';
 const COURT_NO_KEY = 'court Number';
 
@@ -21,7 +22,7 @@ async function atGet(table) {
   do {
     const url = `${AT}/${encodeURIComponent(table)}${offset ? '?offset=' + offset : ''}`;
     const r = await fetch(url, { headers: AT_H });
-    if (r.status === 429) { const e = new Error('AIRTABLE_LIMIT'); e.limit = true; throw e; }
+    if (r.status === 429) { const e = new Error('API_LIMIT'); e.limit = true; throw e; }
     const d = await r.json();
     all.push(...(d.records || []).map(rec => {
       const o = { id: rec.id, createdTime: rec.createdTime };
@@ -63,7 +64,7 @@ function notifyStaleData() {
   _usingStaleData = true;
   const bar = document.createElement('div');
   bar.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:999;background:#8a3f13;color:#fff;font-size:.78rem;padding:.55rem 1rem;text-align:center;font-family:inherit;';
-  bar.textContent = 'Airtable 월 API 한도 초과 — 마지막으로 불러온 데이터를 표시 중입니다 (매월 1일 리셋, 저장 불가)';
+  bar.textContent = '데이터 서버 요청 한도 초과 — 마지막으로 불러온 데이터를 표시 중입니다 (잠시 후 자동 복구, 저장 불가)';
   document.body.appendChild(bar);
 }
 // 캐시가 있으면 즉시 반환하되, 백그라운드 fetch 결과가 다르면 onFresh(data)로 알림
