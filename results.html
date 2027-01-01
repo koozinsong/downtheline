@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>경기 결과 — Down the Line</title>
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="preload" as="image" href="images/logo-emblem.jpg">
@@ -42,9 +42,9 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;background:var(--iv);color:v
 .chip-f{background:var(--fbg);color:var(--female);}
 .chip-m{background:var(--mbg);color:var(--male);}
 
-.del-btn{font-family:'Barlow Condensed',sans-serif;font-size:.6rem;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--sm2);background:none;border:none;cursor:pointer;transition:color .2s;}
+.del-btn{font-family:'Barlow Condensed',sans-serif;font-size:.7rem;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--sm2);background:none;border:none;cursor:pointer;transition:color .2s;}
 .del-btn:hover{color:#c0392b;}
-.edit-btn{font-family:'Barlow Condensed',sans-serif;font-size:.6rem;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--g3);background:none;border:none;cursor:pointer;transition:color .2s;}
+.edit-btn{font-family:'Barlow Condensed',sans-serif;font-size:.7rem;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--g3);background:none;border:none;cursor:pointer;transition:color .2s;}
 .edit-btn:hover{color:var(--g);}
 .state-msg{text-align:center;padding:3rem;color:var(--sm2);}
 .state-icon{font-size:2.5rem;margin-bottom:.8rem;opacity:.3;}
@@ -56,7 +56,7 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;background:var(--iv);color:v
 .toast.ok{background:var(--g);color:var(--w);}
 .toast.err{background:#c0392b;color:var(--w);}
 .result-table{width:100%;border-collapse:collapse;}
-.result-table th{font-family:'Barlow Condensed',sans-serif;font-size:.62rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:.8rem .6rem;text-align:left;background:var(--g);color:var(--w);}
+.result-table th{font-family:'Barlow Condensed',sans-serif;font-size:.7rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:.8rem .6rem;text-align:left;background:var(--g);color:var(--w);}
 .result-table td{padding:.7rem .6rem;border-bottom:1px solid rgba(26,31,28,.06);font-size:.82rem;color:var(--ink2);}
 .result-table tr{cursor:pointer;transition:background .15s;}
 .result-table tr:hover td{background:rgba(78,122,90,.04);}
@@ -84,11 +84,11 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;background:var(--iv);color:v
   #nav{padding:0 .8rem;gap:.6rem;height:50px;}
   .nav-title{font-size:.82rem;letter-spacing:2px;}
   .nav-links{gap:.3rem;}
-  .nav-link{font-size:.6rem;padding:.3rem .5rem;letter-spacing:1px;}
+  .nav-link{font-size:.7rem;padding:.3rem .5rem;letter-spacing:1px;}
 
   .form-select,.form-input{font-size:.82rem;padding:.55rem .7rem;}
 
-  .chip{font-size:.68rem;padding:.15rem .45rem;}
+  .chip{font-size:.7rem;padding:.15rem .45rem;}
 
   /* 결과 리스트 테이블 — 모바일 */
   .result-table{min-width:auto;}
@@ -107,10 +107,10 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;background:var(--iv);color:v
 :root{
   --g:#2b6f87;--g2:#245c70;--g3:#2b6f87;--glt:#9ac8d6;
   --iv:#fdfaf3;--iv2:#f7efdf;--iv3:#eee0c7;
-  --ink:#101820;--ink2:#2d4654;--sm:#60707a;--sm2:#8b9aa2;
-  --gd:#ff7a59;--gdl:#f2c14e;--w:#ffffff;
+  --ink:#101820;--ink2:#2d4654;--sm:#60707a;--sm2:#65737c;
+  --gd:#ff7a59;--gdt:#c24a1e;--gdl:#f2c14e;--w:#ffffff;
   --ll:rgba(16,24,32,.09);
-  --female:#c9577f;--fbg:#fdebf1;--male:#2b6f87;--mbg:#e6f4f7;
+  --female:#b34467;--fbg:#fdebf1;--male:#2b6f87;--mbg:#e6f4f7;
 }
 body{background:url("images/winter-snow.svg") right -30px top -20px / min(430px,72vw) auto no-repeat, url("images/winter-field.svg") right -26px top 290px / 340px auto no-repeat, linear-gradient(180deg,#fdfaf3 0%,#e3edf2 100%);}
 #nav{height:62px;background:rgba(255,255,255,.78);backdrop-filter:blur(18px);box-shadow:0 1px 0 rgba(16,24,32,.07);padding:0 1.4rem;}
@@ -133,7 +133,7 @@ body{background:url("images/winter-snow.svg") right -30px top -20px / min(430px,
 @media(max-width:600px){
   html,body{max-width:100%;overflow-x:hidden;}
   #nav{height:58px;padding:0 .8rem;gap:.45rem;overflow:hidden;}
-  .nav-back{font-size:.62rem;padding:.34rem .52rem;flex:0 0 auto;}
+  .nav-back{font-size:.7rem;padding:.34rem .52rem;flex:0 0 auto;}
   .nav-title{font-size:.78rem;letter-spacing:1.4px;white-space:nowrap;}
   .nav-links{display:none;}
   .wrap{padding:1.15rem .75rem 3rem;max-width:100%;}
@@ -160,7 +160,7 @@ body{background:url("images/winter-snow.svg") right -30px top -20px / min(430px,
   .rg-match{grid-template-columns:1fr;gap:.45rem;text-align:center;background:#fbfbf7;border-radius:12px;padding:.7rem .5rem;margin-bottom:.45rem;}
   .rg-teams{justify-content:center;min-width:0;flex-wrap:wrap;}
   .rg-score{min-width:0;}
-  .chip{font-size:.64rem;padding:.14rem .42rem;}
+  .chip{font-size:.7rem;padding:.14rem .42rem;}
 }
 
 /* 모바일: 낙엽 배경 축소·상단 고정 (타이틀 가독성 확보) */
@@ -168,6 +168,21 @@ body{background:url("images/winter-snow.svg") right -30px top -20px / min(430px,
   body{background-size:58vw auto,52vw auto,auto;background-position:right -26px top -12px,right -14px top 150px,0 0;}
 }
 
+
+/* ── 접근성 공통 (HIG): 포커스 링 · 모션 줄이기 · 안전 영역 · 폼 확대 방지 ── */
+:focus-visible{outline:2px solid var(--g);outline-offset:2px;}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;}
+  html{scroll-behavior:auto;}
+}
+#nav{height:auto;min-height:56px;padding-top:env(safe-area-inset-top);}
+.nav-link,.nav-back{min-height:34px;display:inline-flex;align-items:center;}
+a.btn{display:inline-flex;align-items:center;justify-content:center;}
+.btn{min-height:44px;}
+@media(max-width:640px){
+  #nav{min-height:50px;}
+  select,input,textarea{font-size:16px!important;}
+}
 </style>
 </head>
 <body>
@@ -189,13 +204,13 @@ body{background:url("images/winter-snow.svg") right -30px top -20px / min(430px,
   <div class="card" style="padding:1.2rem 2rem;">
     <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:flex-end;">
       <div>
-        <div style="font-size:.6rem;color:var(--sm2);margin-bottom:.2rem;">이벤트</div>
+        <div style="font-size:.7rem;color:var(--sm2);margin-bottom:.2rem;">이벤트</div>
         <select class="form-select" id="filter-event" onchange="renderMatches()" style="font-size:.78rem;padding:.4rem .6rem;">
           <option value="">전체</option>
         </select>
       </div>
       <div>
-        <div style="font-size:.6rem;color:var(--sm2);margin-bottom:.2rem;">기간</div>
+        <div style="font-size:.7rem;color:var(--sm2);margin-bottom:.2rem;">기간</div>
         <select class="form-select" id="filter-period" onchange="toggleCustomDate();renderMatches()" style="font-size:.78rem;padding:.4rem .6rem;">
           <option value="">전체 기간</option>
           <option value="month">이번 달</option>
@@ -318,7 +333,7 @@ function renderMatches(){
       <td style="font-size:.75rem;color:var(--sm);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(pSummary)}</td>
       <td style="text-align:center;font-family:'Barlow Condensed',sans-serif;font-size:.8rem;font-weight:700;color:var(--g3);">${total}경기 ▾</td>
       <td style="text-align:right;">
-        <button class="del-btn" onclick="event.stopPropagation();delScheduleMatches('${g.schedule_id}',${JSON.stringify(g.matches.map(m=>m.id)).replace(/"/g,'&quot;')})" style="font-size:.55rem;padding:.25rem .5rem;border:1px solid rgba(192,57,43,.2);">삭제</button>
+        <button class="del-btn" onclick="event.stopPropagation();delScheduleMatches('${g.schedule_id}',${JSON.stringify(g.matches.map(m=>m.id)).replace(/"/g,'&quot;')})" style="font-size:.7rem;padding:.25rem .5rem;border:1px solid rgba(192,57,43,.2);">삭제</button>
       </td>
     </tr>
     <tr id="${gid}" style="display:none;" class="rg-detail-row"><td colspan="5" style="padding:0;">
@@ -335,9 +350,9 @@ function renderMatches(){
             </div>
             <div class="rg-teams">${teamChips(m.team2_p1,m.team2_p2)}</div>
             <div style="margin-left:auto;display:flex;gap:.3rem;">
-              <button class="edit-btn" onclick="event.stopPropagation();updateScore('${m.id}')" style="font-size:.55rem;">저장</button>
-              <button class="edit-btn" onclick="event.stopPropagation();editResultPlayers('${m.id}')" style="font-size:.55rem;">선수</button>
-              <button class="del-btn" onclick="event.stopPropagation();delMatch('${m.id}')" style="font-size:.55rem;">삭제</button>
+              <button class="edit-btn" onclick="event.stopPropagation();updateScore('${m.id}')" style="font-size:.7rem;">저장</button>
+              <button class="edit-btn" onclick="event.stopPropagation();editResultPlayers('${m.id}')" style="font-size:.7rem;">선수</button>
+              <button class="del-btn" onclick="event.stopPropagation();delMatch('${m.id}')" style="font-size:.7rem;">삭제</button>
             </div>
           </div>`;
         }).join('')}
@@ -372,7 +387,7 @@ function buildRankTable(matchList){
     .sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.gf-a.gf);
   if(!sorted.length) return '';
   return `<div style="margin-top:.8rem;padding-top:.8rem;border-top:1px solid var(--ll);">
-    <div style="font-family:'Barlow Condensed',sans-serif;font-size:.62rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--g3);margin-bottom:.4rem;">순위</div>
+    <div style="font-family:'Barlow Condensed',sans-serif;font-size:.7rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--g3);margin-bottom:.4rem;">순위</div>
     <table style="width:100%;border-collapse:collapse;font-size:.75rem;">
       <tr style="background:var(--iv2);">
         <th style="padding:.3rem .4rem;text-align:left;">#</th>
@@ -422,8 +437,8 @@ function editResultPlayers(id){
   teams[0].innerHTML=sel('ep1_'+id,m.team1_p1)+sel('ep2_'+id,m.team1_p2);
   teams[1].innerHTML=sel('ep3_'+id,m.team2_p1)+sel('ep4_'+id,m.team2_p2);
   row.querySelector('div[style*="margin-left"]').innerHTML=`
-    <button class="edit-btn" onclick="event.stopPropagation();saveResultPlayers('${id}')" style="font-size:.55rem;">확인</button>
-    <button class="del-btn" onclick="event.stopPropagation();renderMatches()" style="font-size:.55rem;">취소</button>`;
+    <button class="edit-btn" onclick="event.stopPropagation();saveResultPlayers('${id}')" style="font-size:.7rem;">확인</button>
+    <button class="del-btn" onclick="event.stopPropagation();renderMatches()" style="font-size:.7rem;">취소</button>`;
 }
 
 async function saveResultPlayers(id){

@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>코트 예약 — Down the Line</title>
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="preload" as="image" href="images/logo-emblem.jpg">
@@ -39,7 +39,7 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;background:var(--iv);color:v
 .bk-table th,.bk-table td{border:1px solid var(--ll);text-align:center;font-size:.78rem;vertical-align:middle;}
 .bk-table thead th{background:var(--iv2);font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:1px;color:#c0392b;cursor:pointer;padding:.55rem .3rem;font-size:.9rem;}
 .bk-table thead th:first-child{color:var(--sm);font-size:.7rem;letter-spacing:1px;cursor:default;width:96px;}
-.bk-table thead th.today{background:rgba(184,147,58,.18);color:var(--gd);}
+.bk-table thead th.today{background:rgba(184,147,58,.18);color:var(--gdt);}
 .bk-table thead th:hover:not(:first-child){background:var(--iv3);}
 .bk-table tbody th{background:var(--iv2);font-family:'Barlow Condensed',sans-serif;font-weight:700;color:var(--sm);font-size:.72rem;letter-spacing:.5px;padding:.4rem .3rem;}
 .bk-table tbody tr{height:72px;}
@@ -53,8 +53,8 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;background:var(--iv);color:v
 .bk-cell{display:flex;flex-direction:column;height:100%;}
 .bk-slot{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--w);padding:.25rem .2rem;line-height:1.2;gap:.08rem;text-align:center;position:relative;}
 .bk-slot-court{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:.78rem;letter-spacing:.5px;text-transform:uppercase;}
-.bk-slot-who{font-size:.64rem;font-weight:500;opacity:.95;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.bk-slot-status{font-size:.55rem;background:rgba(0,0,0,.25);padding:.02rem .3rem;border-radius:2px;letter-spacing:.5px;margin-top:.05rem;}
+.bk-slot-who{font-size:.7rem;font-weight:500;opacity:.95;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.bk-slot-status{font-size:.7rem;background:rgba(0,0,0,.25);padding:.02rem .3rem;border-radius:2px;letter-spacing:.5px;margin-top:.05rem;}
 .bk-slot.segok{background:var(--segok);}
 .bk-slot.naegok{background:var(--naegok);}
 .bk-slot.jangchung{background:var(--jangchung);}
@@ -65,14 +65,14 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;background:var(--iv);color:v
 .bk-slot.tentative{box-shadow:inset 0 0 0 2px #e8b54a;}
 .bk-slot.to-cancel{box-shadow:inset 0 0 0 2px #e74c3c;background:repeating-linear-gradient(45deg,#9a615a,#9a615a 6px,#7a4845 6px,#7a4845 12px)!important;}
 .bk-slot.to-cancel .bk-slot-court{text-decoration:line-through;text-decoration-color:rgba(255,255,255,.85);}
-.bk-slot-time{font-size:.55rem;font-weight:600;opacity:.88;letter-spacing:.3px;line-height:1.1;}
-.bk-slot-flag{font-size:.52rem;font-weight:800;letter-spacing:.5px;padding:.05rem .3rem;background:rgba(0,0,0,.35);color:#fff;border-radius:1px;line-height:1.1;margin-bottom:.05rem;text-transform:uppercase;}
+.bk-slot-time{font-size:.7rem;font-weight:600;opacity:.88;letter-spacing:.3px;line-height:1.1;}
+.bk-slot-flag{font-size:.7rem;font-weight:800;letter-spacing:.5px;padding:.05rem .3rem;background:rgba(0,0,0,.35);color:#fff;border-radius:1px;line-height:1.1;margin-bottom:.05rem;text-transform:uppercase;}
 .bk-slot.to-cancel .bk-slot-flag{background:#e74c3c;color:#fff;}
 .bk-slot.tentative .bk-slot-flag{background:#e8b54a;color:#1a1a1a;}
 .bk-slot.canceled .bk-slot-flag{background:rgba(0,0,0,.55);color:rgba(255,255,255,.95);}
 .bk-cell.has-overlap > .bk-slot + .bk-slot{border-top:2px solid rgba(255,255,255,.5);}
-.bk-slot-no{font-size:.58rem;opacity:.92;font-weight:600;margin-top:.05rem;display:flex;align-items:center;justify-content:center;gap:.15rem;}
-.bk-slot-no .ic,.bk-slot-who .ic{font-size:.62rem;line-height:1;filter:saturate(.4);}
+.bk-slot-no{font-size:.7rem;opacity:.92;font-weight:600;margin-top:.05rem;display:flex;align-items:center;justify-content:center;gap:.15rem;}
+.bk-slot-no .ic,.bk-slot-who .ic{font-size:.7rem;line-height:1;filter:saturate(.4);}
 .bk-slot-who{display:flex;align-items:center;justify-content:center;gap:.15rem;}
 .bk-slot.canceled .bk-slot-court{text-decoration:line-through;}
 
@@ -140,7 +140,7 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;background:var(--iv);color:v
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;}
 .form-group{display:flex;flex-direction:column;}
 .form-group.full{grid-column:span 2;}
-.form-label{font-size:.62rem;color:var(--sm2);margin-bottom:.3rem;font-weight:500;letter-spacing:.5px;text-transform:uppercase;}
+.form-label{font-size:.7rem;color:var(--sm2);margin-bottom:.3rem;font-weight:500;letter-spacing:.5px;text-transform:uppercase;}
 .form-input,.form-select{border:1px solid var(--ll);padding:.5rem .65rem;font-family:'Barlow','Noto Sans KR',sans-serif;font-size:.85rem;color:var(--ink);background:var(--iv);outline:none;transition:border-color .2s;}
 .form-input:focus,.form-select:focus{border-color:var(--g3);}
 .hour-checks{display:flex;gap:.4rem;flex-wrap:wrap;}
@@ -155,7 +155,7 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;background:var(--iv);color:v
 .btn-primary:hover{background:var(--g2);}
 .btn-danger{color:#c0392b;border-color:rgba(192,57,43,.3);}
 .btn-danger:hover{background:#c0392b;color:var(--w);}
-.btn-mini{font-size:.6rem;padding:.3rem .55rem;}
+.btn-mini{font-size:.7rem;padding:.3rem .55rem;}
 
 .empty{text-align:center;padding:1.5rem;color:var(--sm2);font-size:.82rem;}
 .spin{display:inline-block;width:16px;height:16px;border:2px solid var(--ll);border-top-color:var(--g3);border-radius:50%;animation:sp .7s linear infinite;}
@@ -182,16 +182,16 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;background:var(--iv);color:v
   .nav-title{font-size:.85rem;}
   .cal-header{padding:.7rem .9rem;}
   .cal-title{font-size:1rem;letter-spacing:1.2px;}
-  .cal-btn{padding:.4rem .55rem;font-size:.62rem;letter-spacing:.5px;}
+  .cal-btn{padding:.4rem .55rem;font-size:.7rem;letter-spacing:.5px;}
   .cal-grid{padding:.25rem;}
   .bk-table thead th{font-size:.72rem;padding:.4rem .15rem;}
-  .bk-table thead th:first-child{width:64px;font-size:.6rem;}
-  .bk-table tbody th{font-size:.55rem;padding:.3rem .15rem;letter-spacing:0;}
+  .bk-table thead th:first-child{width:64px;font-size:.7rem;}
+  .bk-table tbody th{font-size:.7rem;padding:.3rem .15rem;letter-spacing:0;}
   .bk-table td{height:60px;}
   .bk-cell{min-height:60px;}
   .bk-slot{padding:.15rem .12rem;}
-  .bk-slot-court{font-size:.66rem;}
-  .bk-slot-who{font-size:.55rem;}
+  .bk-slot-court{font-size:.7rem;}
+  .bk-slot-who{font-size:.7rem;}
   .court-lists{grid-template-columns:1fr;gap:.7rem;margin-top:1.2rem;}
   .court-list{padding:.8rem 1rem;}
   .form-grid{grid-template-columns:1fr;}
@@ -206,8 +206,8 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;background:var(--iv);color:v
   --achasan:#4d7a6a;
   --g:#2b6f87;--g2:#245c70;--g3:#2b6f87;--glt:#9ac8d6;
   --iv:#fdfaf3;--iv2:#f7efdf;--iv3:#eee0c7;
-  --ink:#101820;--ink2:#2d4654;--sm:#60707a;--sm2:#8b9aa2;
-  --gd:#ff7a59;--gdl:#f2c14e;--w:#ffffff;
+  --ink:#101820;--ink2:#2d4654;--sm:#60707a;--sm2:#65737c;
+  --gd:#ff7a59;--gdt:#c24a1e;--gdl:#f2c14e;--w:#ffffff;
   --ll:rgba(16,24,32,.09);
   --segok:#163253;--naegok:#2b6f87;--jangchung:#d46b4b;--yangjae:#7864d9;--other:#e7a23f;
 }
@@ -251,11 +251,11 @@ body{background:url("images/winter-snow.svg") right -30px top -20px / min(430px,
 .agenda-court-name{display:block;width:100%;font-size:.76rem;font-weight:900;letter-spacing:.2px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .agenda-court-no{display:block;width:100%;font-family:'Barlow Condensed',sans-serif;font-size:1.05rem;font-weight:900;letter-spacing:.7px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .agenda-meta-line{display:flex;align-items:center;gap:.24rem;width:100%;min-width:0;}
-.agenda-booker{display:block;flex:1;min-width:0;color:rgba(255,255,255,.88);font-size:.66rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.agenda-state{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border:1px solid rgba(255,255,255,.56);background:rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:.08rem .28rem;font-size:.52rem;font-weight:900;line-height:1;white-space:nowrap;}
+.agenda-booker{display:block;flex:1;min-width:0;color:rgba(255,255,255,.88);font-size:.7rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.agenda-state{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border:1px solid rgba(255,255,255,.56);background:rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:.08rem .28rem;font-size:.7rem;font-weight:900;line-height:1;white-space:nowrap;}
 .agenda-state.need-check{position:absolute;top:.24rem;right:.24rem;background:var(--gdl);border-color:var(--gdl);color:var(--ink);box-shadow:0 4px 10px rgba(16,24,32,.12);}
 .agenda-state.to-cancel{position:absolute;top:.24rem;right:.24rem;background:#fff;border-color:rgba(255,255,255,.72);color:#c0392b;box-shadow:0 4px 10px rgba(16,24,32,.12);}
-.agenda-status{font-size:.62rem;font-weight:800;color:var(--g);background:#eef7f8;border-radius:999px;padding:.2rem .48rem;white-space:nowrap;}
+.agenda-status{font-size:.7rem;font-weight:800;color:var(--g);background:#eef7f8;border-radius:999px;padding:.2rem .48rem;white-space:nowrap;}
 .bk-table{border-collapse:separate;border-spacing:0;overflow:hidden;}
 .bk-table th,.bk-table td{border-color:rgba(16,24,32,.08);}
 .bk-table thead th{background:#f7fbfb;color:var(--g);font-size:.88rem;}
@@ -307,25 +307,25 @@ body{background:url("images/winter-snow.svg") right -30px top -20px / min(430px,
 
 @media(max-width:600px){
   #nav{height:58px;padding:0 .9rem;}
-  .nav-back{font-size:.66rem;padding:.36rem .62rem;}
+  .nav-back{font-size:.7rem;padding:.36rem .62rem;}
   .nav-title{font-size:.86rem;}
   .wrap{padding:1.15rem .75rem 3rem;}
   .page-title{font-size:2.4rem;margin-bottom:.35rem;}
   .page-sub{font-size:.78rem;line-height:1.6;margin-bottom:.8rem;}
-  #last-updated{text-align:left!important;font-size:.64rem!important;}
+  #last-updated{text-align:left!important;font-size:.7rem!important;}
   .cal-card{border-radius:20px;margin-left:-.25rem;margin-right:-.25rem;}
   .cal-header{padding:.76rem .72rem;gap:.45rem;}
   .cal-title{font-size:1.08rem;letter-spacing:1.8px;white-space:nowrap;}
   .cal-nav{gap:.28rem;}
-  .cal-btn{font-size:.58rem;padding:.38rem .48rem;letter-spacing:.4px;}
+  .cal-btn{font-size:.7rem;padding:.38rem .48rem;letter-spacing:.4px;}
   .mobile-agenda{display:block;padding:.75rem;background:rgba(255,255,255,.35);}
   .cal-grid{padding:.32rem;overflow-x:auto;display:none;}
   .bk-table{min-width:700px;}
   .bk-table thead th{font-size:.74rem;}
-  .bk-table tbody th{font-size:.58rem;}
+  .bk-table tbody th{font-size:.7rem;}
   .bk-table td{height:64px;}
   .bk-slot{border-radius:8px;margin:1px;}
-  .legend{border-radius:16px;gap:.55rem;font-size:.66rem;line-height:1.4;}
+  .legend{border-radius:16px;gap:.55rem;font-size:.7rem;line-height:1.4;}
   .agenda-time{font-size:.84rem;}
   .section-title{font-size:1.55rem;margin-top:1.8rem;}
   .court-list{border-radius:18px;}
@@ -338,6 +338,21 @@ body{background:url("images/winter-snow.svg") right -30px top -20px / min(430px,
   body{background-size:58vw auto,52vw auto,auto;background-position:right -26px top -12px,right -14px top 150px,0 0;}
 }
 
+
+/* ── 접근성 공통 (HIG): 포커스 링 · 모션 줄이기 · 안전 영역 · 폼 확대 방지 ── */
+:focus-visible{outline:2px solid var(--g);outline-offset:2px;}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;}
+  html{scroll-behavior:auto;}
+}
+#nav{height:auto;min-height:56px;padding-top:env(safe-area-inset-top);}
+.nav-link,.nav-back{min-height:34px;display:inline-flex;align-items:center;}
+a.btn{display:inline-flex;align-items:center;justify-content:center;}
+.btn{min-height:44px;}
+@media(max-width:640px){
+  #nav{min-height:50px;}
+  select,input,textarea{font-size:16px!important;}
+}
 </style>
 </head>
 <body>
@@ -374,8 +389,8 @@ body{background:url("images/winter-snow.svg") right -30px top -20px / min(430px,
     <span class="legend-dot yangjae">양재</span>
     <span class="legend-dot achasan">아차산</span>
     <span class="legend-dot other">기타</span>
-    <span style="display:inline-flex;align-items:center;gap:.3rem;color:var(--sm);"><span style="width:14px;height:10px;border:2px dashed #e74c3c;border-radius:3px;display:inline-block;"></span><span style="border:1px solid rgba(192,57,43,.32);background:#fff;color:#c0392b;border-radius:999px;padding:.08rem .28rem;font-size:.52rem;font-weight:900;line-height:1;">취소 예정</span></span>
-    <span style="display:inline-flex;align-items:center;gap:.3rem;color:var(--sm);"><span style="border:1px solid var(--gdl);background:var(--gdl);color:var(--ink);border-radius:999px;padding:.08rem .28rem;font-size:.52rem;font-weight:900;line-height:1;">확인 필요</span>미확정</span>
+    <span style="display:inline-flex;align-items:center;gap:.3rem;color:var(--sm);"><span style="width:14px;height:10px;border:2px dashed #e74c3c;border-radius:3px;display:inline-block;"></span><span style="border:1px solid rgba(192,57,43,.32);background:#fff;color:#c0392b;border-radius:999px;padding:.08rem .28rem;font-size:.7rem;font-weight:900;line-height:1;">취소 예정</span></span>
+    <span style="display:inline-flex;align-items:center;gap:.3rem;color:var(--sm);"><span style="border:1px solid var(--gdl);background:var(--gdl);color:var(--ink);border-radius:999px;padding:.08rem .28rem;font-size:.7rem;font-weight:900;line-height:1;">확인 필요</span>미확정</span>
   </div>
 
   <h2 class="section-title">예약 오픈 <em>안내</em></h2>
