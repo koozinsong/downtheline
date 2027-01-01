@@ -1680,7 +1680,7 @@ function saveSetup() {
   try {
     localStorage.setItem(SETUP_KEY, JSON.stringify({
       f: _selectedFemales, m: _selectedMales,
-      guests: _allPlayers.filter(p => _guests.has(p.name)).map(p => ({ name: p.name, gender: p.gender, ntrp: p.ntrp })),
+      guests: _allPlayers.filter(p => _guests.has(p.name) && (_selectedFemales.includes(p.name) || _selectedMales.includes(p.name))).map(p => ({ name: p.name, gender: p.gender, ntrp: p.ntrp })),
       avail: _avail,
       sessStart: document.getElementById('sess-start').value,
       sessEnd: document.getElementById('sess-end').value,
@@ -1694,8 +1694,10 @@ function saveSetup() {
 function restoreSetup() {
   let st; try { st = JSON.parse(localStorage.getItem(SETUP_KEY) || 'null'); } catch (e) { return false; }
   if (!st) return false;
+  // 선택돼 있던 게스트만 복원 — 해제된 게스트가 버튼으로 계속 쌓이지 않게
+  const selSaved = new Set([...(Array.isArray(st.f) ? st.f : []), ...(Array.isArray(st.m) ? st.m : [])]);
   (st.guests || []).forEach(g => {
-    if (g && g.name && !_allPlayers.some(p => p.name === g.name)) {
+    if (g && g.name && selSaved.has(g.name) && !_allPlayers.some(p => p.name === g.name)) {
       _allPlayers.push({ name: g.name, gender: g.gender, ntrp: g.ntrp });
       _guests.add(g.name);
       const num = (g.name.match(/^게스트(?:여|남)(\d+)$/) || [])[1];
@@ -1750,7 +1752,8 @@ function renderSelectedPlayers() {
     const selected = gender === 'female' ? _selectedFemales : _selectedMales;
     const listEl = document.getElementById(gender + '-selected');
     // 멤버 전체를 칩으로 나열 — 탭해서 선택/해제, 선택된 칩의 ⏱로 참석 시간·게스트 설정
-    const pool = _allPlayers.filter(p => p.gender === gender);
+    // 게스트는 선택돼 있는 동안만 칩으로 표시 (기본 버튼은 다운더 멤버만)
+    const pool = _allPlayers.filter(p => p.gender === gender && (!isGuest(p.name) || selected.includes(p.name)));
     listEl.innerHTML = '<div class="pchip-wrap">' + pool.map(p => {
       const name = p.name, on = selected.includes(name), g = isGuest(name);
       const av = on ? `<span class="pav" onclick="event.stopPropagation();openPlayerEditor('${name}')" title="참석 시간${g ? '·이름' : ''} 설정" style="${_avail[name] ? 'color:var(--gdl);' : 'opacity:.75;'}">⏱${_avail[name] ? ' ' + availLabel(name) : ''}</span>` : '';
@@ -1767,7 +1770,15 @@ function renderSelectedPlayers() {
 function togglePlayer(gender, name) {
   const selected = gender === 'female' ? _selectedFemales : _selectedMales;
   const i = selected.indexOf(name);
-  if (i >= 0) selected.splice(i, 1); else selected.push(name);
+  if (i >= 0) {
+    selected.splice(i, 1);
+    // 게스트는 해제하면 버튼 목록에서도 제거 (멤버 버튼만 상시 표시)
+    if (isGuest(name)) {
+      _guests.delete(name);
+      _allPlayers = _allPlayers.filter(p => p.name !== name);
+      delete _avail[name];
+    }
+  } else selected.push(name);
   renderSelectedPlayers();
   if (_mode === 'pair') renderPairs();
 }
