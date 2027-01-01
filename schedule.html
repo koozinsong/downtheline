@@ -57,7 +57,7 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;background:var(--iv);color:v
 .player-row input::placeholder{color:var(--sm2);}
 .del-btn{width:28px;height:28px;border:1px solid var(--ll);background:none;color:var(--sm2);font-size:.9rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0;}
 .del-btn:hover{border-color:var(--female);color:var(--female);}
-.add-btn{margin-top:.5rem;font-family:'Barlow Condensed',sans-serif;font-size:.7rem;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--g3);background:none;border:1px dashed rgba(78,122,90,.3);padding:.45rem 1rem;cursor:pointer;width:100%;transition:all .2s;}
+.add-btn{margin-top:.5rem;font-family:'Barlow Condensed',sans-serif;font-size:.7rem;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--g3);background:none;border:1px dashed rgba(78,122,90,.3);padding:.45rem 1rem;cursor:pointer;width:100%;transition:all .2s;white-space:nowrap;}
 .add-btn:hover{border-color:var(--g3);background:rgba(78,122,90,.05);}
 .selected-player{display:flex;align-items:center;justify-content:space-between;padding:.45rem .7rem;border:1px solid var(--ll);margin-bottom:.4rem;background:var(--w);transition:background .15s;}
 .selected-player:hover{background:var(--iv2);}
@@ -65,6 +65,18 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;background:var(--iv);color:v
 .sp-num{font-family:'Barlow Condensed',sans-serif;font-size:.7rem;font-weight:700;color:var(--sm2);width:18px;}
 .sp-name{font-size:.85rem;font-weight:500;color:var(--ink);}
 .sp-remove{background:none;border:none;color:var(--sm2);font-size:.85rem;cursor:pointer;padding:0 .3rem;transition:color .2s;}
+/* 참가자 칩 선택 (개인전) — 탭해서 선택/해제 */
+.pchip-wrap{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:.3rem;}
+.pchip{display:inline-flex;align-items:center;gap:.35rem;min-height:42px;padding:.2rem .85rem;border-radius:999px;border:1px solid rgba(42,27,16,.2);background:var(--w);color:var(--ink2);font-size:.84rem;font-weight:700;cursor:pointer;font-family:inherit;}
+.pchip.on.f{background:var(--female);border-color:var(--female);color:var(--w);}
+.pchip.on.m{background:var(--male);border-color:var(--male);color:var(--w);}
+.pchip .pav{font-size:.68rem;font-weight:700;padding:.1rem .15rem;}
+.pcount{font-size:.72rem;font-weight:700;color:var(--g3);margin-left:.25rem;}
+/* 점수 입력 패드 — 점수 칸을 탭하면 열림 */
+.score-pad{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:.5rem;padding:.45rem 0 .15rem;}
+.score-pad button{width:48px;height:44px;border-radius:12px;border:1px solid rgba(42,27,16,.15);background:var(--w);font-size:20px;font-weight:700;color:var(--ink2);cursor:pointer;padding:0;font-family:inherit;}
+.score-pad button.pp{background:var(--g3);color:var(--w);border:none;}
+.score-pad .sep{font-weight:800;color:var(--sm2);}
 .sp-remove:hover{color:#c0392b;}
 
 /* Options row */
@@ -149,8 +161,8 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;background:var(--iv);color:v
 .fmt-item.active .fmt-check{border-color:var(--g);background:var(--g);}
 .fmt-check::after{content:'✓';font-size:.7rem;color:var(--w);opacity:0;transition:opacity .15s;}
 .fmt-item.active .fmt-check::after{opacity:1;}
-.fmt-name{font-family:'Barlow Condensed',sans-serif;font-size:.88rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--ink);}
-.fmt-desc{font-size:.7rem;color:var(--sm2);margin-top:.1rem;}
+.fmt-name{font-family:'Barlow Condensed',sans-serif;font-size:.88rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--ink);white-space:nowrap;}
+.fmt-desc{font-size:.7rem;color:var(--sm2);margin-top:.1rem;word-break:keep-all;}
 /* Format badge in schedule output */
 .fmt-badge{font-family:'Barlow Condensed',sans-serif;font-size:.7rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:.15rem .5rem;margin-right:.4rem;flex-shrink:0;}
 .fb-mixed{background:#e8f5e9;color:#2c4a35;}
@@ -239,7 +251,7 @@ body{font-family:'Barlow','Noto Sans KR',sans-serif;background:var(--iv);color:v
   .conf-match-row>div:nth-of-type(2){grid-area:t1;flex-direction:column;align-items:flex-end;gap:.25rem;}
   .conf-match-row>div:nth-of-type(4){grid-area:t2;flex-direction:column;align-items:flex-start;gap:.25rem;}
   .conf-match-actions{grid-area:act;justify-self:end;}
-  .player-chip{font-size:.7rem;padding:.15rem .5rem;}
+  .player-chip{font-size:.78rem;padding:.2rem .55rem;}
   .conf-team .player-chip{min-width:auto;}
   .conf-score-block{min-width:auto;justify-content:center;grid-area:sc;}
   .inline-score{width:38px;font-size:1.1rem;padding:.25rem;}
@@ -448,14 +460,14 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;}
       <div id="player-loading" style="font-size:.82rem;color:var(--sm);padding:.5rem 0;">불러오는 중...</div>
       <div class="player-grid" id="player-grid" style="display:none;">
         <div class="player-col">
-          <div class="player-col-head female-head"><span class="player-tag f-tag">여</span> 여자 선수</div>
+          <div class="player-col-head female-head"><span class="player-tag f-tag">여</span> 여자 선수 <span class="pcount" id="female-count"></span></div>
           <div class="player-list" id="female-selected"></div>
           <select class="opt-select" id="female-dropdown" onchange="selectPlayer('female')">
             <option value="">+ 선수 추가</option>
           </select>
         </div>
         <div class="player-col">
-          <div class="player-col-head male-head"><span class="player-tag m-tag">남</span> 남자 선수</div>
+          <div class="player-col-head male-head"><span class="player-tag m-tag">남</span> 남자 선수 <span class="pcount" id="male-count"></span></div>
           <div class="player-list" id="male-selected"></div>
           <select class="opt-select" id="male-dropdown" onchange="selectPlayer('male')">
             <option value="">+ 선수 추가</option>
@@ -945,15 +957,15 @@ function renderConfirmedList(list, allMatches, femaleNames) {
           const s1 = result ? parseInt(result.score1)||0 : '';
           const s2 = result ? parseInt(result.score2)||0 : '';
           const rid = result ? result.id : '';
-          const scoreHtml = `<input class="inline-score" type="number" min="0" max="7" value="${s1}" placeholder="-" id="s1_${mid}" onchange="autoSaveScore('${mid}')">
+          const scoreHtml = `<input class="inline-score" type="number" inputmode="numeric" min="0" max="7" value="${s1}" placeholder="-" id="s1_${mid}" onclick="event.stopPropagation()" onchange="autoSaveScore('${mid}')">
                <span class="match-score-sep">:</span>
-               <input class="inline-score" type="number" min="0" max="7" value="${s2}" placeholder="-" id="s2_${mid}" onchange="autoSaveScore('${mid}')">`;
+               <input class="inline-score" type="number" inputmode="numeric" min="0" max="7" value="${s2}" placeholder="-" id="s2_${mid}" onclick="event.stopPropagation()" onchange="autoSaveScore('${mid}')">`;
 
           return `<div class="conf-match-row" data-mid="${mid}" data-t1='${JSON.stringify(t1)}' data-t2='${JSON.stringify(t2)}' data-result-id="${rid}" data-sched-id="${s.id}" data-event="${s.event||''}" data-date="${s.date||''}" data-round="${r.round}" style="${rid?'background:rgba(44,74,53,.04);':''}">
             <div class="conf-round-label">${ms.length > 1 ? `코트${mi+1}` : ''}</div>
             <span class="fmt-badge ${fmtCls[fmt]||'fb-mixed'}">${fmtLabel[fmt]||fmt}</span>
             <div class="conf-team">${sortFemaleFirst(t1).map(p=>pChip(p)).join('')}</div>
-            <div class="conf-score-block">${scoreHtml}</div>
+            <div class="conf-score-block" onclick="toggleScorePad('${mid}')" title="탭하면 +/- 점수 패드가 열립니다">${scoreHtml}</div>
             <div class="conf-team">${sortFemaleFirst(t2).map(p=>pChip(p)).join('')}</div>
             <div class="conf-match-actions">
               <button class="edit-btn" onclick="editMatchPlayers('${s.id}',${ri},${mi})">수정</button>
@@ -1332,6 +1344,29 @@ async function finishSchedule(schedId) {
 }
 
 // ── 스코어 즉시 저장 ──
+// 점수 칸 탭 → +/- 패드 토글 (탭 입력이 어려운 작은 숫자칸 보완)
+function toggleScorePad(mid) {
+  const row = document.querySelector(`.conf-match-row[data-mid="${mid}"]`);
+  if (!row) return;
+  const old = row.querySelector('.score-pad');
+  document.querySelectorAll('.score-pad').forEach(e => e.remove());
+  if (old) return;   // 이미 열려 있었으면 닫기만
+  const pad = document.createElement('div');
+  pad.className = 'score-pad';
+  const btn = (t, cls, d1, d2) => `<button type="button" class="${cls}" onclick="event.stopPropagation();padAdj('${mid}',${d1},${d2})">${t}</button>`;
+  pad.innerHTML = btn('−', '', -1, 0) + btn('＋', 'pp', 1, 0)
+    + '<span class="sep">:</span>'
+    + btn('−', '', 0, -1) + btn('＋', 'pp', 0, 1);
+  row.appendChild(pad);
+}
+function padAdj(mid, d1, d2) {
+  const i1 = document.getElementById('s1_' + mid), i2 = document.getElementById('s2_' + mid);
+  if (!i1 || !i2) return;
+  if (d1) i1.value = Math.max(0, Math.min(7, (parseInt(i1.value) || 0) + d1));
+  if (d2) i2.value = Math.max(0, Math.min(7, (parseInt(i2.value) || 0) + d2));
+  autoSaveScore(mid);
+}
+
 async function autoSaveScore(mid) {
   const s1El = document.getElementById('s1_' + mid);
   const s2El = document.getElementById('s2_' + mid);
@@ -1709,25 +1744,33 @@ function renderSelectedPlayers() {
   ['female', 'male'].forEach(gender => {
     const selected = gender === 'female' ? _selectedFemales : _selectedMales;
     const listEl = document.getElementById(gender + '-selected');
-    listEl.innerHTML = selected.map((name, i) =>
-      `<div class="selected-player">
-        <div class="sp-info"><span class="sp-num">${i + 1}</span><span class="sp-name"${isGuest(name)?` onclick="renameGuest('${name}')" style="cursor:pointer;" title="클릭해서 이름/NTRP 변경"`:''}>${name}${isGuest(name)?'<span style="font-size:.7rem;color:var(--sm2);margin-left:.3rem;">guest ✏️</span>':''}</span><span onclick="editAvail('${name}')" style="font-size:.7rem;margin-left:.35rem;cursor:pointer;font-weight:700;color:${_avail[name]?'var(--gd)':'var(--sm2)'};" title="참석 시간(입장-퇴장) 설정">⏱ ${availLabel(name)}</span></div>
-        <button class="sp-remove" onclick="removePlayer('${gender}','${name}')">×</button>
-      </div>`
-    ).join('');
+    // 멤버 전체를 칩으로 나열 — 탭해서 선택/해제, 선택된 칩의 ⏱로 참석 시간·게스트 설정
+    const pool = _allPlayers.filter(p => p.gender === gender);
+    listEl.innerHTML = '<div class="pchip-wrap">' + pool.map(p => {
+      const name = p.name, on = selected.includes(name), g = isGuest(name);
+      const av = on ? `<span class="pav" onclick="event.stopPropagation();openPlayerEditor('${name}')" title="참석 시간${g ? '·이름' : ''} 설정" style="${_avail[name] ? 'color:var(--gdl);' : 'opacity:.75;'}">⏱${_avail[name] ? ' ' + availLabel(name) : ''}</span>` : '';
+      return `<button type="button" class="pchip ${on ? 'on' : ''} ${gender === 'female' ? 'f' : 'm'}" onclick="togglePlayer('${gender}','${name}')">${g ? '<span style="font-size:.66rem;opacity:.8;">G</span>' : ''}${escapeHtml(name)}${on ? ' ✓' : ''}${av}</button>`;
+    }).join('') + '</div>';
+    const cnt = document.getElementById(gender + '-count');
+    if (cnt) cnt.textContent = selected.length ? `${selected.length}명 선택` : '';
     updateDropdown(gender);
   });
   checkAvailability();
   saveSetup();
 }
 
-function updateDropdown(gender) {
+function togglePlayer(gender, name) {
   const selected = gender === 'female' ? _selectedFemales : _selectedMales;
+  const i = selected.indexOf(name);
+  if (i >= 0) selected.splice(i, 1); else selected.push(name);
+  renderSelectedPlayers();
+  if (_mode === 'pair') renderPairs();
+}
+
+function updateDropdown(gender) {
+  // 칩 선택으로 대체 — 드롭다운은 항상 숨김
   const dropdown = document.getElementById(gender + '-dropdown');
-  const available = _allPlayers.filter(p => p.gender === gender && !selected.includes(p.name));
-  dropdown.innerHTML = '<option value="">+ 선수 추가</option>';
-  available.forEach(p => { dropdown.innerHTML += `<option value="${p.name}">${p.name}</option>`; });
-  dropdown.style.display = available.length ? '' : 'none';
+  if (dropdown) dropdown.style.display = 'none';
 }
 
 function selectPlayer(gender) {
